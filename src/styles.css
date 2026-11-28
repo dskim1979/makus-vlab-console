@@ -1899,8 +1899,8 @@ tr.clickable:hover td { background: var(--surface-2); }
 .nm-vm-off { opacity: .6; }
 /* 구성도: physical -> logical -> pools -> VMs, the links drawn in SVG behind the columns */
 .nm-topo-wrap { overflow-x: auto; }
-.nm-topo { position: relative; display: grid; grid-template-columns: minmax(170px, .9fr) minmax(150px, .8fr) minmax(170px, .9fr) minmax(230px, 1.2fr) minmax(250px, 1.5fr);
-  column-gap: 64px; align-items: start; min-width: 1150px; padding: .3rem .2rem 1rem; }
+.nm-topo { position: relative; display: grid; grid-template-columns: minmax(150px, .8fr) minmax(140px, .75fr) minmax(160px, .85fr) minmax(220px, 1.1fr) minmax(220px, 1.35fr);
+  column-gap: 52px; align-items: start; min-width: 1040px; padding: .3rem .2rem 1rem; }
 .nm-col { position: relative; z-index: 1; display: flex; flex-direction: column; gap: .7rem; min-width: 0; }
 .nm-col-pools { gap: 1rem; }
 .nm-col-title { font-size: var(--fs-xs); font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; padding-bottom: .2rem; border-bottom: 2px solid var(--border); }
