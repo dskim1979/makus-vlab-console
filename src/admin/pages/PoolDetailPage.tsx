@@ -160,7 +160,7 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
       {capc.cap?.level === 'over' && <div className="alert error small" role="alert">{L(`용량 넘침: ${capc.why}. 그래도 복제할 수 있습니다.`, `Over capacity: ${capc.why}. You can still clone.`)}</div>}
       <label>
         <span>{t('clone.startVmid')}</span>
-        <input inputMode="numeric" pattern="[0-9]*" value={start} onChange={(e) => setStart(e.target.value.replace(/D/g, ''))} />
+        <input inputMode="numeric" pattern="[0-9]*" value={start} onChange={(e) => setStart(e.target.value.replace(/\D/g, ''))} />
       </label>
     </Dialog>
   );
