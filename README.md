@@ -372,6 +372,15 @@ npm run build      # dist/ — nginx 가 정적 파일로 제공
 
 `npm run dev:mock` 에서 주소에 `?as=admin` 을 붙이면 로그인 없이 바로 들어갑니다(시연·화면 캡처용, 모의 모드에서만).
 
+**데모 사이트** — 엔진 없이 예시 데이터로만 도는 콘솔을 외부 시연용으로 따로 띄웁니다(저장되는 것 없음, 로그인 화면에 데모 안내).
+
+```bash
+npm ci && npm run build:demo                                   # dist-demo/
+DEMO_PORT=8600 docker compose -p vlab-demo -f deploy/demo/docker-compose.yml up -d
+```
+
+읽기 전용 nginx 컨테이너 하나이고(`deploy/demo/`), 기존 서비스와 겹치지 않는 포트(`DEMO_PORT`, 기본 8600)를 씁니다.
+
 `npm run dev` 는 `/api`·`/ws` 를 엔진으로 넘깁니다(vite.config.ts). 운영에서는 nginx 가 같은 역할을 합니다.
 **프록시는 Host 헤더를 바꾸면 안 됩니다** — 엔진의 CSRF 검사가 `Origin` 과 `Host` 를 비교하므로 Vite 는 `changeOrigin: false`,
 nginx 는 `proxy_set_header Host $http_host;` 로 둡니다.
