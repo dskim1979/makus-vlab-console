@@ -375,6 +375,7 @@ export type ClusterNode = {
   uptime: number; loadavg: string[]; version: string; maintenance: boolean;
   guests: number; running: number; desktops: number;
   ip?: string; vcpus_given?: number; mem_given?: number;   // engine claude/vm-table
+  vcpus_running?: number; mem_running?: number; cores?: number;   // engine claude/capacity-check (running guests, physical cores)
 };
 export type ClusterRrd = { timeframe: string; points: { t: number; cpu: number; mem: number }[]; nodes_missing: string[] };
 export type ClusterStorage = {

@@ -8,6 +8,7 @@ import { useI18n } from '../../i18n';
 import { directoryApi, joinCodeText, type DomainJoin } from '../../api/directory';
 import { logonApi, type LogonInstall } from '../../api/logonSso';
 import { useL } from './OpsPages';
+import { CapacityLine, CloneSizeFields, sizeFor, useCapacity, useCloneSize } from '../CapacityLine';
 
 export function AddVmDialog({ pool, onClose, onAdded }: { pool: Pool; onClose: () => void; onAdded: () => void }) {
   const { t } = useI18n();
@@ -68,10 +69,10 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
   pool?: Pool; pools?: Pool[]; templateVmid?: number; defaultFull?: boolean;
   onClose: () => void; onDone: (n: { kind: 'info' | 'error'; text: string }) => void;
 }) {
-  const { t } = useI18n();
+  const { t, pick } = useI18n();
   const [poolId, setPoolId] = useState(fixed?.id ?? pools?.[0]?.id ?? '');
   const pool = (fixed ?? pools?.find((x) => x.id === poolId))!;
-  const templates = useLoad(useCallback(() => adminApi.templates(pool.cluster_id), [pool.cluster_id]), [pool.cluster_id]);
+  const templates = useLoad(useCallback(() => adminApi.templates(pool.cluster_id, true), [pool.cluster_id]), [pool.cluster_id]);
   const [tpl, setTpl] = useState<Template | null>(null);
   const [count, setCount] = useState(10);
   const [prefix, setPrefix] = useState(slug(pool.name));
@@ -86,6 +87,9 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
   const [start, setStart] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const z = useCloneSize(tpl, full);
+  const capc = useCapacity(pool.cluster_id, sizeFor(z, count));
+  const L = (ko: string, en: string) => pick({ ko, en });
 
   async function submit() {
     if (!tpl) return;
@@ -93,6 +97,7 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
     try {
       const r = await adminApi.clone(pool.id, {
         template_vmid: tpl.vmid, count, name_prefix: prefix.trim(), full,
+        ...z.extras,
         ...(start.trim() ? { start_vmid: Number(start) } : {}),
       });
       onDone(r.failed
@@ -107,7 +112,7 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
 
   return (
     <Dialog open title={t('clone.open')} onClose={onClose} onSubmit={submit} submitLabel={t('clone.submit')}
-      busy={busy || !tpl} error={error}>
+      busy={busy || !tpl || !!z.problem} error={error}>
       {pools && !fixed && (
         <label>
           <span>{t('clone.pool')}</span>
@@ -153,9 +158,12 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
         <span>{t('clone.full')}</span>
       </label>
       {!full && <small className="muted">{t('clone.linkedNote')}</small>}
+      <CloneSizeFields z={z} storages={capc.storages} />
+      <div className="field"><span className="field-label">{L('용량', 'Capacity')}</span><CapacityLine c={capc} /></div>
+      {capc.cap?.level === 'over' && <div className="alert error small" role="alert">{L(`용량 넘침: ${capc.why}. 그래도 복제할 수 있습니다.`, `Over capacity: ${capc.why}. You can still clone.`)}</div>}
       <label>
         <span>{t('clone.startVmid')}</span>
-        <input inputMode="numeric" pattern="[0-9]*" value={start} onChange={(e) => setStart(e.target.value.replace(/D/g, ''))} />
+        <input inputMode="numeric" pattern="[0-9]*" value={start} onChange={(e) => setStart(e.target.value.replace(/\D/g, ''))} />
       </label>
     </Dialog>
   );

@@ -164,7 +164,7 @@ const realAdminApi = {
   addDesktop: async (poolId: string, g: { vmid: number; node?: string; type?: string; name?: string }) => {
     await call('POST', `/api/vlab/admin/pools/${enc(poolId)}/desktops`, g);
   },
-  clone: async (poolId: string, c: { template_vmid: number; count: number; name_prefix: string; full: boolean; start_vmid?: number }) =>
+  clone: async (poolId: string, c: { template_vmid: number; count: number; name_prefix: string; full: boolean; start_vmid?: number; cores?: number; memory_mb?: number }) =>
     call<CloneResult>('POST', `/api/vlab/admin/pools/${enc(poolId)}/clone`, c),
   pruneDesktops: async (poolId: string) =>
     (await call<{ removed: number[] }>('POST', `/api/vlab/admin/pools/${enc(poolId)}/desktops/prune`)).removed,

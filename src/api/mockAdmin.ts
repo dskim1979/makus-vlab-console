@@ -21,9 +21,9 @@ const guests: Omit<Guest, 'desktop_id' | 'pool_id'>[] = [
   { vmid: 410, name: 'board-lab-zcu102', node: 'pve2', type: 'qemu', status: 'stopped' },
 ];
 
-const templates = [
-  { vmid: 900, name: 'tpl-win11-lab', node: 'pve1', type: 'qemu' as const, spec: { cpu: 4, memory_gb: 8 } },
-  { vmid: 901, name: 'tpl-rocky9-vivado', node: 'pve3', type: 'qemu' as const, spec: { cpu: 16, memory_gb: 64 } },
+const templates: { vmid: number; name: string; node: string; type: 'qemu'; spec: { cpu: number; memory_gb: number; disk_gb?: number } }[] = [
+  { vmid: 900, name: 'tpl-win11-lab', node: 'pve1', type: 'qemu', spec: { cpu: 4, memory_gb: 8, disk_gb: 64 } },
+  { vmid: 901, name: 'tpl-rocky9-vivado', node: 'pve3', type: 'qemu', spec: { cpu: 16, memory_gb: 64, disk_gb: 200 } },
 ];
 const readyAt = new Map<string, number>();   // mock clones finish a few seconds later
 const withBase = new Set<string>();
@@ -691,13 +691,14 @@ export const mockAdminApi: AdminApi = {
       const ns = mockNodeState(node);   // 유지보수, a restart (api/ops.ts)
       if (!ns.online) return { node, status: 'offline', online: false, cpu_percent: 0, cpus, cpu_model: model, mem_used: 0, mem_total: mem * GB,
         mem_percent: 0, disk_used: 0, disk_total: 96 * GB, uptime: 0, loadavg: [], version: 'pve-manager/8.2.4', maintenance: ns.maintenance,
-        guests: mine.length, running: 0, desktops: desks.filter((d) => d.node === node).length, ip: `10.20.0.${11 + i}`, vcpus_given: mine.length * 8, mem_given: mine.length * 16 * GB };
+        guests: mine.length, running: 0, desktops: desks.filter((d) => d.node === node).length, ip: `10.20.0.${11 + i}`, vcpus_given: mine.length * 8, mem_given: mine.length * 16 * GB, vcpus_running: 0, mem_running: 0, cores: cpus / 2 };
       return { node, status: 'online', online: true, cpu_percent: cpu, cpus, cpu_model: model,
         mem_used: used, mem_total: mem * GB, mem_percent: Math.round(used / (mem * GB) * 1000) / 10,
         disk_used: 18 * GB, disk_total: 96 * GB, uptime: 86400 * (12 + i * 5), loadavg: [(cpu / 10).toFixed(2), '2.10', '1.95'],
         version: 'pve-manager/8.2.4', maintenance: ns.maintenance, guests: mine.length,
         running: mine.filter((g) => g.status === 'running').length, desktops: desks.filter((d) => d.node === node).length,
-        ip: `10.20.0.${11 + i}`, vcpus_given: cpus + mine.length * 8, mem_given: Math.round(mem * 0.7) * GB + mine.length * 8 * GB };
+        ip: `10.20.0.${11 + i}`, vcpus_given: cpus + mine.length * 8, mem_given: Math.round(mem * 0.7) * GB + mine.length * 8 * GB,
+        vcpus_running: Math.round(cpus * 0.75), mem_running: Math.round(mem * 0.4) * GB, cores: cpus / 2 };
     }));
   },
   storage: (clusterId) => {
@@ -707,6 +708,7 @@ export const mockAdminApi: AdminApi = {
       ({ storage, type, shared, content, status: 'available', used: used * TB, total: total * TB, nodes });
     return delay([
       s('ceph-vm', 'rbd', true, ['images', 'rootdir'], 9.2, 24, ['pve1', 'pve2', 'pve3']),
+      s('san-lvm', 'lvm', true, ['images'], 2.4, 4, ['pve1', 'pve2', 'pve3']),
       s('nfs-iso', 'nfs', true, ['iso', 'vztmpl', 'backup'], 1.4, 8, ['pve1', 'pve2', 'pve3']),
       s('local', 'dir', false, ['iso', 'vztmpl'], 0.02, 0.09, ['pve1']),
       s('local', 'dir', false, ['iso', 'vztmpl'], 0.03, 0.09, ['pve2']),
