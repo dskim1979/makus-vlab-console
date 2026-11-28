@@ -244,6 +244,10 @@ input[type=checkbox], input[type=radio] { width: 16px; height: 16px; }
 .dw-steps { list-style: none; display: flex; flex-direction: column; gap: .6rem; margin: 0 0 1rem; padding: 0; }
 .dw-steps li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: var(--radius); }
 .dw-steps li .muted { flex-basis: 100%; }
+.dw-cap { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.dw-cap select { width: auto; }
+.dw-cap .dw-cap-base { flex-basis: 100%; }
+.form-actions .dw-cap-warn { margin: 0 auto 0 0; flex: 1 1 18rem; }
 .dw-run { padding-bottom: 1rem; }
 .dw-run .form-actions { position: static; margin: 0; padding: 0; border: 0; background: none; }
 @media (max-width: 760px) { .dw-access { grid-template-columns: minmax(0, 1fr); } }

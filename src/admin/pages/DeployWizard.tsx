@@ -8,6 +8,7 @@ import { LoadState } from '../../components/LoadState';
 import { PageActions, PageTitle } from '../../components/PageHead';
 import { useLoad } from '../../components/useLoad';
 import { useI18n } from '../../i18n';
+import { checkCapacity, fmtBytes, WORKLOADS, type Workload } from '../capacity';
 import type { MessageKey } from '../../i18n/messages';
 import { POOL_TYPES } from './PoolsPage';
 
@@ -51,11 +52,14 @@ export function DeployWizardPage() {
   const [q, setQ] = useState('');
   const [run, setRun] = useState<Run[] | null>(null);
   const [made, setMade] = useState<Pool | null>(null);
+  const [workload, setWorkload] = useState<Workload>('knowledge');
 
   const live = clusters.state === 'ok' ? clusters.data.filter((c) => c.connected) : [];
   useEffect(() => { if (!clusterId && live[0]) setClusterId(live[0].id); }, [clusterId, live]);
   useEffect(() => { if (!prefixTouched) setPrefix(slug(name)); }, [name, prefixTouched]);
   const templates = useLoad(useCallback(() => (clusterId ? adminApi.templates(clusterId) : Promise.resolve([] as Template[])), [clusterId]), [clusterId]);
+  const nodes = useLoad(useCallback(() => (clusterId ? adminApi.nodes(clusterId) : Promise.resolve([])), [clusterId]), [clusterId]);
+  const storage = useLoad(useCallback(() => (clusterId ? adminApi.storage(clusterId).catch(() => []) : Promise.resolve([])), [clusterId]), [clusterId]);
 
   const idx = STEPS.indexOf(step);
   const label: Record<Step, string> = {
@@ -110,6 +114,12 @@ export function DeployWizardPage() {
   const depOpts = (deps.state === 'ok' ? deps.data : []).filter((d) => !n || d.name.toLowerCase().includes(n));
   const flip = (list: string[], set: (v: string[]) => void, id: string) => set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   const clusterName = live.find((c) => c.id === clusterId)?.name ?? clusterId;
+  const spec = tpl?.spec;
+  const cap = !skipVms && spec?.cpu && spec.memory_gb && nodes.state === 'ok'
+    ? checkCapacity(nodes.data, storage.state === 'ok' ? storage.data : null,
+      { count, cpu: spec.cpu, memGb: spec.memory_gb, diskGb: spec.disk_gb, full }, workload) : null;
+  const capWord = cap && { ok: L('여유', 'Fits'), warn: L('주의', 'Caution'), over: L('넘침', 'Over') }[cap.level];
+  const capWhy = cap?.reasons.map((x) => pick(x)).join(' · ');
 
   return (
     <>
@@ -256,6 +266,20 @@ export function DeployWizardPage() {
                     <dt>{L('VM', 'VMs')}</dt><dd>{skipVms ? '-' : L(`${count}대 · ${prefix}-01 … · ${full ? '전체 복제' : '연결 복제'}`, `${count} · ${prefix}-01 … · ${full ? 'full clone' : 'linked clone'}`)}</dd>
                     <dt>{L('대상', 'Granted to')}</dt><dd>{pickDeps.length + pickUsers.length === 0 ? L('나중에 지정', 'Later')
                       : [pickDeps.length && L(`부서 ${pickDeps.length}개${children ? '(하위 포함)' : ''}`, `${pickDeps.length} departments`), pickUsers.length && L(`사용자 ${pickUsers.length}명`, `${pickUsers.length} users`)].filter(Boolean).join(' · ')}</dd>
+                    {!skipVms && <><dt>{L('용량', 'Capacity')}</dt><dd className="dw-cap">
+                      <select value={workload} onChange={(e) => setWorkload(e.target.value as Workload)} aria-label={L('작업 유형', 'Workload')}>
+                        {WORKLOADS.map((w) => <option key={w.id} value={w.id}>{pick(w)} ({w.ratio[0]}~{w.ratio[1]}:1)</option>)}
+                      </select>
+                      {cap ? <>
+                        <span className={`st-badge ${cap.level === 'ok' ? 'st-ok' : cap.level === 'warn' ? 'st-warn' : 'st-danger'}`}>{capWord}</span>
+                        <span>{capWhy || L(`메모리 ${Math.round(cap.mem.pct * 100)}% · vCPU ${Math.round(cap.cpu.ratio * 10) / 10}:1${cap.disk ? ` · 디스크 ${fmtBytes(cap.disk.need)} / 여유 ${fmtBytes(cap.disk.free)}` : ''}`,
+                          `memory ${Math.round(cap.mem.pct * 100)}% · vCPU ${Math.round(cap.cpu.ratio * 10) / 10}:1${cap.disk ? ` · disk ${fmtBytes(cap.disk.need)} / ${fmtBytes(cap.disk.free)} free` : ''}`)}</span>
+                        <small className="muted dw-cap-base">{L(`켜진 VM 포함 · 노드 ${cap.nodes}대 ${fmtBytes(cap.mem.total)} · 코어 ${cap.cpu.cores}${cap.cpu.threads ? '(스레드)' : ''}${cap.stoppedCounted ? ' · 꺼진 VM도 셈' : ''}`,
+                          `with running VMs · ${cap.nodes} nodes ${fmtBytes(cap.mem.total)} · ${cap.cpu.cores} cores${cap.cpu.threads ? ' (threads)' : ''}${cap.stoppedCounted ? ' · stopped VMs counted' : ''}`)}</small>
+                      </> : <span className="muted">{nodes.state === 'loading' ? L('노드 읽는 중…', 'Reading nodes…')
+                        : nodes.state === 'error' ? L('노드를 읽지 못해 점검 못 함', 'Could not read the nodes')
+                        : L('템플릿 사양을 몰라 점검 못 함', 'Template size unknown')}</span>}
+                    </dd></>}
                     <dt>{L('정책', 'Policy')}</dt><dd className="muted">{L('기본값 (만든 뒤 풀 페이지 › 정책에서 바꿈)', 'Defaults (change on the pool page › Policy)')}</dd>
                   </dl>
                   {firstProblem && <div className="alert small">{firstProblem}</div>}
@@ -266,7 +290,8 @@ export function DeployWizardPage() {
               <div className="form-actions">
                 {idx > 0 && <button type="button" className="btn" onClick={() => setStep(STEPS[idx - 1])}>{L('이전', 'Back')}</button>}
                 {step === 'review'
-                  ? <button type="submit" className="btn primary" disabled={!!firstProblem}>{L('배포', 'Deploy')}</button>
+                  ? <>{cap?.level === 'over' && !firstProblem && <div className="alert error small dw-cap-warn" role="alert">{L(`용량 넘침: ${capWhy}. 그래도 배포할 수 있습니다.`, `Over capacity: ${capWhy}. You can still deploy.`)}</div>}
+                    <button type="submit" className="btn primary" disabled={!!firstProblem}>{L('배포', 'Deploy')}</button></>
                   : <button type="submit" className="btn primary" disabled={!!problems[step]}>{L('다음', 'Next')}</button>}
               </div>
             </form>
