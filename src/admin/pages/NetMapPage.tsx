@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { adminApi } from '../../api/admin';
 import type { Cluster, NetRule, PoolPolicy } from '../../api/types';
 import { netisoApi } from '../../api/netiso';
@@ -84,118 +84,12 @@ function Rules({ p }: { p: MapPool }) {
   );
 }
 
-const VM_SHOWN = 8;
-
-function VmChip({ v, p }: { v: MapVm; p: MapPool }) {
-  const { L } = useL();
-  const on = v.status === 'running';
-  const fwBad = p.isolation && v.read && (v.nic_fw === false || v.vm_fw === false || (v.vm_fw && v.policy_in !== 'DROP'));
-  const tip = [`${v.name} (#${v.vmid}) · ${v.node}`, v.ips?.length ? v.ips.join(', ') : '', v.bridge ?? '',
-    p.isolation ? (fwBad ? L('방화벽 꺼짐', 'Firewall off') : L('방화벽 켜짐', 'Firewall on')) : ''].filter(Boolean).join('\n');
-  return (
-    <span className={`nm-vm${on ? '' : ' nm-vm-off'}${fwBad ? ' nm-vm-bad' : ''}`} title={tip}>
-      <span className={`nm-vm-dot${on ? ' on' : ''}`} aria-hidden />
-      <span className="nm-vm-name">{v.name}</span>
-      {v.ips?.[0] && <span className="mono nm-vm-ip">{v.ips[0]}</span>}
-      {p.isolation && <Icon name="shield" size={11} />}
-    </span>
-  );
-}
-
-// 펼치기: the pool's bridges, their VLANs, the desktops on each and the ports the pool lets through,
-// side by side (bridge -> VLAN -> VM, ports to the right)
-function PoolFan({ p, m }: { p: MapPool; m: NetMap }) {
-  const { L } = useL();
-  const { names } = useContext(MapCtx);
-  const seg = m.segments.find((s) => s.id === p.segment);
-  const groups = useMemo(() => {
-    const g = new Map<string, { bridge: string; vlan: number | null; vms: MapVm[] }>();
-    for (const v of p.vms ?? []) {
-      const bridge = v.bridge || '';
-      // a segment's VNet carries its VLAN: the NIC itself is untagged
-      const vlan = v.vlan ?? (seg && bridge === seg.vnet ? seg.tag || null : null);
-      const k = `${bridge}|${vlan ?? ''}`;
-      if (!g.has(k)) g.set(k, { bridge, vlan, vms: [] });
-      g.get(k)!.vms.push(v);
-    }
-    for (const b of p.bridges) if (![...g.values()].some((x) => x.bridge === b)) g.set(`${b}|`, { bridge: b, vlan: null, vms: [] });
-    return [...g.values()].sort((a, b) => a.bridge.localeCompare(b.bridge) || (a.vlan ?? -1) - (b.vlan ?? -1));
-  }, [p.vms, seg, p.bridges]);
-  const bridgeInfo = (name: string) => {
-    if (seg && name === seg.vnet) return { kind: 'SDN VNet', sub: `${seg.name}${m.zone?.bridge ? ` · ${m.zone.bridge}` : ''}`, mgmt: false };
-    const br = m.bridges.find((x) => x.name === name);
-    return { kind: br?.type || L('브리지', 'Bridge'), sub: br?.comments || '', mgmt: !!br?.addressed.length };
-  };
-  const portList = (dir: 'in' | 'out') => {
-    if (!p.isolation) return <span className="nm-open">{L('모든 포트 열림', 'All ports open')}</span>;
-    return <>
-      <ul>{p.rules.filter((r) => r.dir === dir).map((r, i) => {
-        const t = ruleText(r, L, names);
-        return <li key={i} className={r.action === 'drop' ? 'nm-rule-drop' : r.peer === 'pool_other' ? 'nm-rule-pool' : r.peer === 'cidr' ? 'nm-rule-extra' : ''}>
-          <span className="mono">{t.port}</span><span className="nm-peer">{r.action === 'drop' ? `${L('차단', 'Drop')} · ` : ''}{t.peer}</span></li>;
-      })}</ul>
-      {(dir === 'in' || p.egress === 'list') && <span className="muted small">{L('나머지 차단', 'Rest dropped')}</span>}
-    </>;
-  };
-  return (
-    <div className="nm-fan" onClick={(e) => e.stopPropagation()}>
-      <div className="nm-fan-rows">
-        <div className="nm-fan-row nm-fan-head muted small">
-          <span>{L('브리지', 'Bridge')}</span><span /><span>VLAN</span><span /><span>{L('가상머신 · NIC · IP · 노드', 'VM · NIC · IP · node')}</span>
-        </div>
-        {groups.map((g) => {
-          const b = bridgeInfo(g.bridge);
-          return (
-            <div key={`${g.bridge}|${g.vlan ?? ''}`} className="nm-fan-row">
-              <div className={`nm-fan-box${b.mgmt ? ' nm-b-warning' : ''}`}>
-                <span className="mono strong">{g.bridge || L('없음', 'None')}</span>
-                <span className="muted small">{b.kind}{b.sub ? ` · ${b.sub}` : ''}</span>
-                {b.mgmt && <span className="warn-text small">{L('관리망', 'Management')}</span>}
-              </div>
-              <span className="nm-fan-link" aria-hidden />
-              <div className="nm-fan-box nm-fan-vlan">
-                {g.vlan ? <span className="mono strong">VLAN {g.vlan}</span> : <span className="muted">{L('태그 없음', 'Untagged')}</span>}
-              </div>
-              <span className="nm-fan-link" aria-hidden />
-              <ul className="nm-fan-vms">
-                {g.vms.map((v) => {
-                  const on = v.status === 'running';
-                  const fwBad = p.isolation && v.read && (v.nic_fw === false || v.vm_fw === false || (v.vm_fw && v.policy_in !== 'DROP'));
-                  return <li key={v.id} className={`${on ? '' : 'nm-vm-off'}${fwBad ? ' nm-vm-bad' : ''}`}>
-                    <span className="nm-fan-vm-top">
-                      <span className={`nm-vm-dot${on ? ' on' : ''}`} aria-hidden />
-                      <span className="strong nm-vm-name">{v.name}</span>
-                      <span className="muted mono">#{v.vmid}</span>
-                      {p.isolation && (fwBad ? <span className="warn-text nm-fan-fw">{L('방화벽 꺼짐', 'Firewall off')}</span>
-                        : <span className="nm-fw-on nm-fan-fw"><Icon name="shield" size={11} />{L('방화벽', 'Firewall')}</span>)}
-                    </span>
-                    <span className="nm-fan-vm-sub mono">{v.nic || '-'} · {v.ips?.length ? v.ips.join(', ') : L('IP 없음', 'no IP')} · {v.node}</span>
-                  </li>;
-                })}
-                {!g.vms.length && <li className="muted">{L('VM 없음', 'No VM')}</li>}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
-      <div className="nm-fan-ports nm-rules">
-        <div><span className="nm-dir">{L('들어오는 포트', 'Ports in')} ←</span>{portList('in')}</div>
-        <div><span className="nm-dir">{L('나가는 포트', 'Ports out')} →</span>{portList('out')}</div>
-      </div>
-    </div>
-  );
-}
-
-function PoolCard({ p, m, fs, hot, onPick, open, onOpen }: {
-  p: MapPool; m: NetMap; fs: Finding[]; hot: boolean; onPick: () => void; open: boolean; onOpen: () => void;
-}) {
+function PoolCard({ p, m, fs, hot, onPick }: { p: MapPool; m: NetMap; fs: Finding[]; hot: boolean; onPick: () => void }) {
   const { L } = useL();
   const { edit } = useContext(MapCtx);
-  const [all, setAll] = useState(false);
   const w = worst(fs);
   const mgmt = p.bridges.filter((b) => m.bridges.find((x) => x.name === b)?.addressed.length);
   const d = p.desktops;
-  const vms = p.vms ?? [];
   return (
     <div id={`nm-pool-${p.id}`} role="button" tabIndex={0} className={`nm-pool${w ? ` nm-b-${w}` : ''}${hot ? ' nm-hot' : ''}`}
       onClick={onPick} onKeyDown={(e) => { if (e.key === 'Enter') onPick(); }}>
@@ -207,17 +101,8 @@ function PoolCard({ p, m, fs, hot, onPick, open, onOpen }: {
         {w && <span className={`nm-dot ${LEVEL[w].cls}`} aria-label={L(LEVEL[w].ko, LEVEL[w].en)}>{fs.filter((f) => f.level === w).length}</span>}
         <button type="button" className="btn-ghost small nm-edit" onClick={(e) => { e.stopPropagation(); edit(p.id); }}>
           <Icon name="gear" size={13} />{L('규칙', 'Rules')}</button>
-        <button type="button" className="btn-ghost small" aria-expanded={open} onClick={(e) => { e.stopPropagation(); onOpen(); }}>
-          {open ? L('접기 ◂', 'Close ◂') : L('펼치기 ▸', 'Expand ▸')}</button>
       </div>
-      {!open && <Rules p={p} />}
-      {!open && vms.length > 0 && (
-        <div className="nm-vms" onClick={(e) => e.stopPropagation()}>
-          {(all ? vms : vms.slice(0, VM_SHOWN)).map((v) => <VmChip key={v.id} v={v} p={p} />)}
-          {vms.length > VM_SHOWN && <button type="button" className="btn-ghost small" onClick={() => setAll(!all)}>
-            {all ? L('접기', 'Less') : L(`+${vms.length - VM_SHOWN}대`, `+${vms.length - VM_SHOWN}`)}</button>}
-        </div>
-      )}
+      <Rules p={p} />
       <div className="nm-pool-foot muted small">
         <span>{L(`데스크톱 ${d.total}대`, `${d.total} desktops`)}</span>
         {p.isolation && <span className={d.fw_off ? 'warn-text' : ''}>{L(`방화벽 ${d.read - d.fw_off}/${d.read}`, `Firewall ${d.read - d.fw_off}/${d.read}`)}</span>}
@@ -229,82 +114,262 @@ function PoolCard({ p, m, fs, hot, onPick, open, onOpen }: {
   );
 }
 
+// 구성도: the physical and the logical network side by side, every link drawn -
+// gateway / firewall -> node bridges (물리) -> VLANs and SDN networks (논리) -> pools (their ports) -> desktops.
+// Pool-to-pool rules are the dashed arcs between pools. Nothing is folded: the map uses the whole width.
+
+type VlanNode = { key: string; parent: string; seg: NetMap['segments'][number] | null; bridge: string; vlan: number | null };
+type VmGroup = { key: string; pool: MapPool; vlan: VlanNode; vms: MapVm[] };
+type Edge = { from: string; to: string; kind: 'phys' | 'net' | 'pool' | 'vm' | 'peer'; bad?: boolean; label?: string; pool?: string };
+type Drawn = Edge & { d: string; lx: number; ly: number };
+
+const GROUP_SHOWN = 12;
+
+function topology(m: NetMap) {
+  const segByVnet = new Map(m.segments.map((s) => [s.vnet, s]));
+  const vlans = new Map<string, VlanNode>();
+  const vlanOf = (bridge: string, vlan: number | null): VlanNode => {
+    const seg = segByVnet.get(bridge);
+    const key = seg ? `seg:${seg.id}` : `v:${bridge}|${vlan ?? ''}`;
+    if (!vlans.has(key)) {
+      vlans.set(key, seg ? { key, parent: m.zone?.bridge ? `br:${m.zone.bridge}` : '', seg, bridge, vlan: seg.tag || null }
+        : { key, parent: bridge ? `br:${bridge}` : '', seg: null, bridge, vlan });
+    }
+    return vlans.get(key)!;
+  };
+  for (const s of m.segments) vlanOf(s.vnet, s.tag || null);
+  const groups = new Map<string, VmGroup>();
+  const poolVlans = new Map<string, Set<string>>();
+  for (const p of m.pools) {
+    const mine = new Set<string>();
+    for (const v of p.vms ?? []) {
+      const n = vlanOf(v.bridge || '', v.vlan ?? null);
+      mine.add(n.key);
+      const gk = `g:${p.id}|${n.key}`;
+      if (!groups.has(gk)) groups.set(gk, { key: gk, pool: p, vlan: n, vms: [] });
+      groups.get(gk)!.vms.push(v);
+    }
+    if (!mine.size) {
+      const seg = m.segments.find((s) => s.id === p.segment);
+      if (seg) mine.add(`seg:${seg.id}`);
+      else for (const b of p.bridges) mine.add(vlanOf(b, null).key);
+    }
+    poolVlans.set(p.id, mine);
+  }
+  // physical bridges: the node bridges, plus any a desktop names that Proxmox did not list
+  const brNames = [...new Set([...m.bridges.map((b) => b.name), ...[...vlans.values()].map((v) => v.parent.slice(3)).filter(Boolean)])].sort();
+  const brIdx = (k: string) => brNames.indexOf(k.slice(3));
+  const vlanList = [...vlans.values()].sort((a, b) => brIdx(a.parent) - brIdx(b.parent) || (a.vlan ?? -1) - (b.vlan ?? -1) || a.key.localeCompare(b.key));
+  const vIdx = (k: string) => vlanList.findIndex((v) => v.key === k);
+  const first = (p: MapPool) => Math.min(...[...(poolVlans.get(p.id) ?? [])].map(vIdx), 1e9);
+  const pools = [...m.pools].sort((a, b) => first(a) - first(b));
+  const pIdx = (id: string) => pools.findIndex((p) => p.id === id);
+  const groupList = [...groups.values()].sort((a, b) => pIdx(a.pool.id) - pIdx(b.pool.id) || vIdx(a.vlan.key) - vIdx(b.vlan.key));
+
+  const edges: Edge[] = [];
+  const fwBad = !!m.cluster_firewall && !m.cluster_firewall.enable && m.pools.some((p) => p.isolation);
+  for (const b of brNames) edges.push({ from: 'entry', to: `br:${b}`, kind: 'phys', bad: fwBad });
+  for (const v of vlanList) if (v.parent) edges.push({ from: v.parent, to: v.key, kind: 'net', bad: v.seg?.gateway_reach === 'unreachable' });
+  for (const p of pools) for (const k of poolVlans.get(p.id) ?? []) edges.push({ from: k, to: `pool:${p.id}`, kind: 'pool', pool: p.id, bad: !p.isolation });
+  for (const g of groupList) edges.push({ from: `pool:${g.pool.id}`, to: g.key, kind: 'vm', pool: g.pool.id });
+  for (const p of pools) {
+    if (!p.isolation) continue;
+    for (const r of p.rules) {
+      if (r.peer !== 'pool_other' || !r.pool || r.dir !== 'in' || !m.pools.some((x) => x.id === r.pool)) continue;
+      const port = r.proto === 'any' ? 'all' : `${r.proto.toUpperCase()}${r.port ? ` ${r.port}` : ''}`;
+      edges.push({ from: `pool:${r.pool}`, to: `pool:${p.id}`, kind: 'peer', bad: r.action === 'drop', label: `${r.action === 'drop' ? '✕ ' : ''}${port}`, pool: p.id });
+    }
+  }
+  return { brNames, vlanList, pools, groupList, edges };
+}
+
 function Diagram({ m, byPool, bySeg, hot, setHot }: {
   m: NetMap; byPool: Record<string, Finding[]>; bySeg: Record<string, Finding[]>; hot: string; setHot: (k: string) => void;
 }) {
   const { L } = useL();
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const t = useMemo(() => topology(m), [m]);
+  const box = useRef<HTMLDivElement>(null);
+  const nodes = useRef<Record<string, HTMLElement | null>>({});
+  const at = (k: string) => (el: HTMLElement | null) => { nodes.current[k] = el; };
+  const [drawn, setDrawn] = useState<{ w: number; h: number; edges: Drawn[] }>({ w: 0, h: 0, edges: [] });
+  const [allVms, setAllVms] = useState<Record<string, boolean>>({});
+
+  useLayoutEffect(() => {
+    const root = box.current;
+    if (!root) return;
+    const draw = () => {
+      const o = root.getBoundingClientRect();
+      const rect = (k: string) => nodes.current[k]?.getBoundingClientRect();
+      const out: Drawn[] = [];
+      for (const e of t.edges) {
+        const a = rect(e.from), b = rect(e.to);
+        if (!a || !b || !a.width || !b.width) continue;
+        if (e.kind === 'peer') {                              // an arc left of the pool column
+          const x = a.left - o.left, y1 = a.top + a.height / 2 - o.top, y2 = b.top + b.height / 2 - o.top;
+          const bend = Math.min(52, 22 + Math.abs(y2 - y1) / 6);
+          out.push({ ...e, d: `M${x},${y1} C${x - bend},${y1} ${x - bend},${y2} ${x},${y2}`, lx: x - bend * 0.75 - 4, ly: (y1 + y2) / 2 });
+          continue;
+        }
+        const x1 = a.right - o.left, y1 = a.top + a.height / 2 - o.top, x2 = b.left - o.left, y2 = b.top + Math.min(b.height / 2, 22) - o.top;
+        const c = Math.max(24, (x2 - x1) / 2);
+        out.push({ ...e, d: `M${x1},${y1} C${x1 + c},${y1} ${x2 - c},${y2} ${x2},${y2}`, lx: (x1 + x2) / 2, ly: (y1 + y2) / 2 });
+      }
+      setDrawn({ w: root.scrollWidth, h: root.scrollHeight, edges: out });
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, [t, allVms]);
+
   const fw = m.cluster_firewall;
   const anyIso = m.pools.some((p) => p.isolation);
-  const lanes = [
-    ...m.segments.map((s) => ({ key: `seg:${s.id}`, seg: s, pools: m.pools.filter((p) => p.segment === s.id) })),
-    { key: 'own', seg: null, pools: m.pools.filter((p) => !p.segment || !m.segments.some((s) => s.id === p.segment)) },
-  ].filter((l) => l.seg || l.pools.length);
-  const ownBridges = Array.from(new Set(lanes.find((l) => !l.seg)?.pools.flatMap((p) => p.bridges) ?? []));
+  const hotPool = hot.startsWith('pool:') ? hot.slice(5) : '';
+  const hotSeg = hot.startsWith('seg:') ? hot : '';
+  const lit = (e: Edge) => (hotPool && (e.pool === hotPool || e.to === `pool:${hotPool}` || e.from === `pool:${hotPool}`)) || (hotSeg && (e.from === hotSeg || e.to === hotSeg));
   return (
-    <div className="nm-diagram">
-      <div className="nm-entry">
-        <div className="nm-node nm-users"><Icon name="users" size={18} /><span className="strong">{L('사용자 PC', 'User PCs')}</span>
-          <span className="muted small">{L('포털·클라이언트', 'Portal, client')}</span></div>
-        <div className="nm-arrow" aria-hidden>↓</div>
-        <div className={`nm-node${m.gateway.sources.length ? '' : ' nm-b-critical'}`}>
-          <Icon name="globe" size={18} /><span className="strong">{L('MOAVI 게이트웨이', 'MOAVI gateway')}</span>
-          <span className="muted small">rdpgw · Warpgate</span>
-          {m.gateway.sources.length ? m.gateway.sources.map((s) => <span key={s} className="mono small">{s}</span>)
-            : <span className="warn-text small">{L('주소 없음', 'No address')}</span>}
-        </div>
-        <div className="nm-arrow" aria-hidden>↓</div>
-        <div className={`nm-node${anyIso && fw && !fw.enable ? ' nm-b-critical' : ''}`}>
-          <Icon name="shield" size={18} /><span className="strong">{L('데이터센터 방화벽', 'Datacenter firewall')}</span>
-          {fw ? (fw.enable ? <span className="vt-st vt-st-running">{L('켜짐', 'On')}</span> : <span className="vt-st vt-st-error">{L('꺼짐', 'Off')}</span>)
-            : <span className="muted small">{L('알 수 없음', 'Unknown')}</span>}
-        </div>
-        {m.zone && <>
-          <div className="nm-arrow" aria-hidden>↓</div>
-          <div className={`nm-node${m.sdn.node_problem ? ' nm-b-critical' : ''}`}>
-            <Icon name="link" size={18} /><span className="strong">{L('SDN 영역', 'SDN zone')} {m.zone.zone}</span>
-            <span className="muted small">{m.zone.type.toUpperCase()}{m.zone.bridge ? ` · ${m.zone.bridge}` : ''}</span>
-            <span className="nm-nodes">{Object.entries(m.sdn.nodes).map(([n, st]) => (
-              <span key={n} className={`vt-st ${st === 'available' ? 'vt-st-running' : 'vt-st-error'}`}>{n}</span>))}</span>
+    <div className="nm-topo-wrap">
+      <div className="nm-topo" ref={box}>
+        <svg className="nm-links" width={drawn.w} height={drawn.h} aria-hidden>
+          {drawn.edges.map((e, i) => (
+            <path key={i} d={e.d} className={`nm-link nm-link-${e.kind}${e.bad ? ' nm-link-bad' : ''}${lit(e) ? ' nm-link-hot' : ''}`} />
+          ))}
+        </svg>
+        <svg className="nm-links nm-links-top" width={drawn.w} height={drawn.h} aria-hidden>
+          {drawn.edges.filter((e) => e.label).map((e, i) => (
+            <g key={`l${i}`} className={`nm-link-label${e.bad ? ' nm-link-bad' : ''}`}>
+              <rect x={e.lx - 3.4 * (e.label?.length ?? 0) - 5} y={e.ly - 9} width={6.8 * (e.label?.length ?? 0) + 10} height={18} rx={4} />
+              <text x={e.lx} y={e.ly + 4} textAnchor="middle">{e.label}</text>
+            </g>
+          ))}
+        </svg>
+
+        <div className="nm-col">
+          <div className="nm-col-title">{L('들어오는 길', 'Way in')}</div>
+          <div className="nm-entry" ref={at('entry')}>
+            <div className="nm-node nm-users"><Icon name="users" size={18} /><span className="strong">{L('사용자 PC', 'User PCs')}</span>
+              <span className="muted small">{L('포털·클라이언트', 'Portal, client')}</span></div>
+            <div className="nm-arrow" aria-hidden>↓</div>
+            <div className={`nm-node${m.gateway.sources.length ? '' : ' nm-b-critical'}`}>
+              <Icon name="globe" size={18} /><span className="strong">{L('MOAVI 게이트웨이', 'MOAVI gateway')}</span>
+              <span className="muted small">rdpgw · Warpgate</span>
+              {m.gateway.sources.length ? m.gateway.sources.map((s) => <span key={s} className="mono small">{s}</span>)
+                : <span className="warn-text small">{L('주소 없음', 'No address')}</span>}
+            </div>
+            <div className="nm-arrow" aria-hidden>↓</div>
+            <div className={`nm-node${anyIso && fw && !fw.enable ? ' nm-b-critical' : ''}`}>
+              <Icon name="shield" size={18} /><span className="strong">{L('데이터센터 방화벽', 'Datacenter firewall')}</span>
+              {fw ? (fw.enable ? <span className="vt-st vt-st-running">{L('켜짐', 'On')}</span> : <span className="vt-st vt-st-error">{L('꺼짐', 'Off')}</span>)
+                : <span className="muted small">{L('알 수 없음', 'Unknown')}</span>}
+            </div>
+            {m.zone && <>
+              <div className="nm-arrow" aria-hidden>↓</div>
+              <div className={`nm-node${m.sdn.node_problem ? ' nm-b-critical' : ''}`}>
+                <Icon name="link" size={18} /><span className="strong">{L('SDN 영역', 'SDN zone')} {m.zone.zone}</span>
+                <span className="muted small">{m.zone.type.toUpperCase()}{m.zone.bridge ? ` · ${m.zone.bridge}` : ''}</span>
+                <span className="nm-nodes">{Object.entries(m.sdn.nodes).map(([n, st]) => (
+                  <span key={n} className={`vt-st ${st === 'available' ? 'vt-st-running' : 'vt-st-error'}`}>{n}</span>))}</span>
+              </div>
+            </>}
           </div>
-        </>}
-      </div>
-      <div className="nm-lanes">
-        {lanes.map((l) => {
-          const fs = l.seg ? bySeg[l.seg.id] ?? [] : [];
-          const w = worst(fs);
-          const s = l.seg;
-          return (
-            <div key={l.key} className="nm-lane">
-              <button type="button" id={s ? `nm-seg-${s.id}` : undefined}
-                className={`nm-seg${s ? '' : ' nm-seg-own'}${w ? ` nm-b-${w}` : ''}${hot === l.key ? ' nm-hot' : ''}`}
-                onClick={() => setHot(l.key)}>
+        </div>
+
+        <div className="nm-col">
+          <div className="nm-col-title">{L('물리 · 노드 브리지', 'Physical · node bridges')}</div>
+          {t.brNames.map((name) => {
+            const br = m.bridges.find((x) => x.name === name);
+            const mgmt = !!br?.addressed.length;
+            return (
+              <div key={name} ref={at(`br:${name}`)} className={`nm-br${mgmt ? ' nm-br-mgmt' : ''}`}>
+                <span className="mono strong">{name}</span>
+                <span className="muted small">{br?.type || L('브리지', 'Bridge')}{br?.comments ? ` · ${br.comments}` : ''}</span>
+                {mgmt && <span className="warn-text small">{L('관리망(노드 주소 있음)', 'Management (node address)')}</span>}
+                {!!br?.vlan_aware.length && <span className="small">VLAN aware</span>}
+                {br && <span className="nm-nodes">{br.nodes.map((n) => <span key={n} className="nm-node-chip">{n}</span>)}</span>}
+              </div>
+            );
+          })}
+          {!t.brNames.length && <span className="muted small">{L('브리지를 읽지 못했습니다', 'Bridges unreadable')}</span>}
+        </div>
+
+        <div className="nm-col">
+          <div className="nm-col-title">{L('논리 · VLAN · 분리 망', 'Logical · VLAN · networks')}</div>
+          {t.vlanList.map((v) => {
+            const s = v.seg;
+            const fs = s ? bySeg[s.id] ?? [] : [];
+            const w = worst(fs);
+            const used = t.edges.some((e) => e.from === v.key);
+            return (
+              <button key={v.key} type="button" ref={at(v.key)} id={s ? `nm-seg-${s.id}` : undefined}
+                className={`nm-seg${s ? '' : ' nm-seg-own'}${w ? ` nm-b-${w}` : ''}${hot === v.key ? ' nm-hot' : ''}`}
+                onClick={() => setHot(v.key)}>
                 {s ? <>
                   <span className="strong">{s.name}</span>
                   <span className="mono small">{s.tag ? `VLAN ${s.tag} · ` : ''}{s.subnet}</span>
+                  <span className="mono small muted">{s.vnet}</span>
                   <span className="small">{L('게이트웨이', 'Gateway')} <span className="mono">{s.gateway}</span></span>
                   <span className="small">{L('MOAVI에서', 'From MOAVI')} <ReachBadge r={s.gateway_reach ?? ''} /></span>
                 </> : <>
-                  <span className="strong">{L('분리 안 함', 'Not separated')}</span>
-                  <span className="muted small">{L('VM 자체 브리지', 'The VM\'s own bridge')}</span>
-                  {ownBridges.map((b) => {
-                    const br = m.bridges.find((x) => x.name === b);
-                    return <span key={b} className={`mono small${br?.addressed.length ? ' warn-text' : ''}`}>{b}{br?.addressed.length ? L(' (관리망)', ' (management)') : ''}</span>;
-                  })}
+                  <span className="strong mono">{v.vlan ? `VLAN ${v.vlan}` : L('태그 없음', 'Untagged')}</span>
+                  <span className="muted small">{v.bridge ? `${v.bridge} · ${L('분리 안 함', 'not separated')}` : L('브리지 없음', 'No bridge')}</span>
                 </>}
+                {!used && <span className="muted small">{L('쓰는 풀 없음', 'No pool')}</span>}
               </button>
-              <div className={`nm-wire${w === 'critical' ? ' nm-wire-bad' : ''}`} aria-hidden />
-              <div className="nm-pools">
-                {l.pools.length ? l.pools.map((p) => {
-                  const card = <PoolCard key={p.id} p={p} m={m} fs={byPool[p.id] ?? []} hot={hot === `pool:${p.id}`} onPick={() => setHot(`pool:${p.id}`)}
-                    open={!!open[p.id]} onOpen={() => setOpen((o) => ({ ...o, [p.id]: !o[p.id] }))} />;
-                  return open[p.id] ? <div key={p.id} className="nm-pool-wide">{card}<PoolFan p={p} m={m} /></div> : card;
-                }) : <span className="muted small nm-empty">{L('쓰는 풀 없음', 'No pool')}</span>}
-              </div>
+            );
+          })}
+        </div>
+
+        <div className="nm-col nm-col-pools">
+          <div className="nm-col-title">{L('풀 · 열린 포트', 'Pools · open ports')}</div>
+          {t.pools.map((p) => (
+            <div key={p.id} ref={at(`pool:${p.id}`)}>
+              <PoolCard p={p} m={m} fs={byPool[p.id] ?? []} hot={hot === `pool:${p.id}`} onPick={() => setHot(`pool:${p.id}`)} />
             </div>
-          );
-        })}
-        {!lanes.length && <p className="muted">{L('이 클러스터에 풀이 없습니다.', 'No pools on this cluster.')}</p>}
+          ))}
+          {!t.pools.length && <p className="muted">{L('이 클러스터에 풀이 없습니다.', 'No pools on this cluster.')}</p>}
+        </div>
+
+        <div className="nm-col">
+          <div className="nm-col-title">{L('가상머신 · NIC · IP · 노드', 'VMs · NIC · IP · node')}</div>
+          {t.groupList.map((g) => {
+            const all = !!allVms[g.key];
+            const shown = all ? g.vms : g.vms.slice(0, GROUP_SHOWN);
+            return (
+              <div key={g.key} ref={at(g.key)} className={`nm-vmgroup${hot === `pool:${g.pool.id}` ? ' nm-hot' : ''}`}>
+                <div className="nm-vmgroup-head small">
+                  <span className="strong">{g.pool.name}</span>
+                  <span className="mono muted">{g.vlan.seg ? g.vlan.seg.vnet : g.vlan.bridge || '-'}{g.vlan.vlan ? ` · VLAN ${g.vlan.vlan}` : ''}</span>
+                  <span className="muted">{L(`${g.vms.length}대`, `${g.vms.length}`)}</span>
+                </div>
+                <ul className="nm-fan-vms">
+                  {shown.map((v) => {
+                    const on = v.status === 'running';
+                    const fwBad = g.pool.isolation && v.read && (v.nic_fw === false || v.vm_fw === false || (v.vm_fw && v.policy_in !== 'DROP'));
+                    return <li key={v.id} className={`${on ? '' : 'nm-vm-off'}${fwBad ? ' nm-vm-bad' : ''}`}>
+                      <span className="nm-fan-vm-top">
+                        <span className={`nm-vm-dot${on ? ' on' : ''}`} aria-hidden />
+                        <span className="strong nm-vm-name">{v.name}</span>
+                        <span className="muted mono">#{v.vmid}</span>
+                        {g.pool.isolation && (fwBad ? <span className="warn-text nm-fan-fw">{L('방화벽 꺼짐', 'Firewall off')}</span>
+                          : <span className="nm-fw-on nm-fan-fw"><Icon name="shield" size={11} />{L('방화벽', 'Firewall')}</span>)}
+                      </span>
+                      <span className="nm-fan-vm-sub mono">{v.nic || '-'} · {v.ips?.length ? v.ips.join(', ') : L('IP 없음', 'no IP')} · {v.node}</span>
+                    </li>;
+                  })}
+                </ul>
+                {g.vms.length > GROUP_SHOWN && <button type="button" className="btn-ghost small" onClick={() => setAllVms((o) => ({ ...o, [g.key]: !all }))}>
+                  {all ? L('접기', 'Less') : L(`+${g.vms.length - GROUP_SHOWN}대 더`, `+${g.vms.length - GROUP_SHOWN} more`)}</button>}
+              </div>
+            );
+          })}
+          {!t.groupList.length && <span className="muted small">{L('가상머신 없음', 'No VMs')}</span>}
+        </div>
+      </div>
+      <div className="nm-legend muted small">
+        <span><i className="nm-lg nm-lg-phys" />{L('물리 연결', 'Physical')}</span>
+        <span><i className="nm-lg nm-lg-net" />{L('논리 망', 'Logical network')}</span>
+        <span><i className="nm-lg nm-lg-peer" />{L('풀 간 허용 포트', 'Pool-to-pool port')}</span>
+        <span><i className="nm-lg nm-lg-bad" />{L('문제·차단', 'Problem / drop')}</span>
       </div>
     </div>
   );
