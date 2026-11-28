@@ -251,6 +251,7 @@ input[type=checkbox], input[type=radio] { width: 16px; height: 16px; }
 .cap-sums { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .75rem; margin: 0; font-size: var(--fs-sm); color: var(--text); }
 .cap-sums dt { font-weight: 600; }
 .cap-sums dd { margin: 0; }
+.cap-note { color: var(--text-2, var(--text)); }
 .form-actions .dw-cap-warn { margin: 0 auto 0 0; flex: 1 1 18rem; }
 .dw-run { padding-bottom: 1rem; }
 .dw-run .form-actions { position: static; margin: 0; padding: 0; border: 0; background: none; }

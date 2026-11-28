@@ -8,7 +8,7 @@ import { useI18n } from '../../i18n';
 import { directoryApi, joinCodeText, type DomainJoin } from '../../api/directory';
 import { logonApi, type LogonInstall } from '../../api/logonSso';
 import { useL } from './OpsPages';
-import { CapacityLine, useCapacity } from '../CapacityLine';
+import { CapacityLine, CloneSizeFields, sizeFor, useCapacity, useCloneSize } from '../CapacityLine';
 
 export function AddVmDialog({ pool, onClose, onAdded }: { pool: Pool; onClose: () => void; onAdded: () => void }) {
   const { t } = useI18n();
@@ -72,7 +72,7 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
   const { t, pick } = useI18n();
   const [poolId, setPoolId] = useState(fixed?.id ?? pools?.[0]?.id ?? '');
   const pool = (fixed ?? pools?.find((x) => x.id === poolId))!;
-  const templates = useLoad(useCallback(() => adminApi.templates(pool.cluster_id), [pool.cluster_id]), [pool.cluster_id]);
+  const templates = useLoad(useCallback(() => adminApi.templates(pool.cluster_id, true), [pool.cluster_id]), [pool.cluster_id]);
   const [tpl, setTpl] = useState<Template | null>(null);
   const [count, setCount] = useState(10);
   const [prefix, setPrefix] = useState(slug(pool.name));
@@ -87,10 +87,8 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
   const [start, setStart] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [vcpu, setVcpu] = useState(0);
-  const [memGb, setMemGb] = useState(0);
-  useEffect(() => { setVcpu(tpl?.spec.cpu ?? 0); setMemGb(tpl?.spec.memory_gb ?? 0); }, [tpl]);
-  const capc = useCapacity(pool.cluster_id, tpl ? { cpu: vcpu, memGb, diskGb: tpl.spec.disk_gb, count, full } : null);
+  const z = useCloneSize(tpl, full);
+  const capc = useCapacity(pool.cluster_id, sizeFor(z, count));
   const L = (ko: string, en: string) => pick({ ko, en });
 
   async function submit() {
@@ -99,8 +97,7 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
     try {
       const r = await adminApi.clone(pool.id, {
         template_vmid: tpl.vmid, count, name_prefix: prefix.trim(), full,
-        ...(vcpu > 0 && vcpu !== tpl.spec.cpu ? { cores: vcpu } : {}),
-        ...(memGb > 0 && memGb !== tpl.spec.memory_gb ? { memory_mb: Math.round(memGb * 1024) } : {}),
+        ...z.extras,
         ...(start.trim() ? { start_vmid: Number(start) } : {}),
       });
       onDone(r.failed
@@ -115,7 +112,7 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
 
   return (
     <Dialog open title={t('clone.open')} onClose={onClose} onSubmit={submit} submitLabel={t('clone.submit')}
-      busy={busy || !tpl} error={error}>
+      busy={busy || !tpl || !!z.problem} error={error}>
       {pools && !fixed && (
         <label>
           <span>{t('clone.pool')}</span>
@@ -156,17 +153,12 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
         </label>
       </div>
       <small className="muted">{t('clone.prefixHint')}</small>
-      {tpl && <div className="form-row">
-        <label><span>{L('VM 1대 vCPU', 'vCPU per VM')}</span>
-          <input type="number" min={1} max={512} required value={vcpu || ''} onChange={(e) => setVcpu(Math.max(0, Math.min(512, Number(e.target.value) || 0)))} /></label>
-        <label><span>{L('VM 1대 메모리 (GB)', 'Memory per VM (GB)')}</span>
-          <input type="number" min={1} max={4096} required value={memGb || ''} onChange={(e) => setMemGb(Math.max(0, Math.min(4096, Number(e.target.value) || 0)))} /></label>
-      </div>}
       <label className="check">
         <input type="checkbox" checked={full} disabled={tpl?.type === 'lxc'} onChange={(e) => setFull(e.target.checked)} />
         <span>{t('clone.full')}</span>
       </label>
       {!full && <small className="muted">{t('clone.linkedNote')}</small>}
+      <CloneSizeFields z={z} storages={capc.storages} />
       <div className="field"><span className="field-label">{L('용량', 'Capacity')}</span><CapacityLine c={capc} /></div>
       {capc.cap?.level === 'over' && <div className="alert error small" role="alert">{L(`용량 넘침: ${capc.why}. 그래도 복제할 수 있습니다.`, `Over capacity: ${capc.why}. You can still clone.`)}</div>}
       <label>

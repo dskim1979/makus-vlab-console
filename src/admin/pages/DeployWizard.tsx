@@ -8,7 +8,7 @@ import { LoadState } from '../../components/LoadState';
 import { PageActions, PageTitle } from '../../components/PageHead';
 import { useLoad } from '../../components/useLoad';
 import { useI18n } from '../../i18n';
-import { CapacityLine, useCapacity } from '../CapacityLine';
+import { CapacityLine, CloneSizeFields, sizeFor, useCapacity, useCloneSize } from '../CapacityLine';
 import type { MessageKey } from '../../i18n/messages';
 import { POOL_TYPES } from './PoolsPage';
 
@@ -46,13 +46,7 @@ export function DeployWizardPage() {
   const [prefixTouched, setPrefixTouched] = useState(false);
   const [full, setFull] = useState(false);
   const [start, setStart] = useState('');
-  const [vcpu, setVcpu] = useState(0);
-  const [memGb, setMemGb] = useState(0);
-  useEffect(() => { setVcpu(tpl?.spec.cpu ?? 0); setMemGb(tpl?.spec.memory_gb ?? 0); }, [tpl]);
-  const resize = tpl ? {
-    ...(vcpu > 0 && vcpu !== tpl.spec.cpu ? { cores: vcpu } : {}),
-    ...(memGb > 0 && memGb !== tpl.spec.memory_gb ? { memory_mb: Math.round(memGb * 1024) } : {}),
-  } : {};
+  const z = useCloneSize(tpl, full);
   const [pickUsers, setPickUsers] = useState<string[]>([]);
   const [pickDeps, setPickDeps] = useState<string[]>([]);
   const [children, setChildren] = useState(true);
@@ -63,7 +57,7 @@ export function DeployWizardPage() {
   const live = clusters.state === 'ok' ? clusters.data.filter((c) => c.connected) : [];
   useEffect(() => { if (!clusterId && live[0]) setClusterId(live[0].id); }, [clusterId, live]);
   useEffect(() => { if (!prefixTouched) setPrefix(slug(name)); }, [name, prefixTouched]);
-  const templates = useLoad(useCallback(() => (clusterId ? adminApi.templates(clusterId) : Promise.resolve([] as Template[])), [clusterId]), [clusterId]);
+  const templates = useLoad(useCallback(() => (clusterId ? adminApi.templates(clusterId, true) : Promise.resolve([] as Template[])), [clusterId]), [clusterId]);
 
   const idx = STEPS.indexOf(step);
   const label: Record<Step, string> = {
@@ -73,7 +67,8 @@ export function DeployWizardPage() {
     basics: !clusterId ? L('연결된 클러스터가 없습니다.', 'No cluster is connected.') : !name.trim() ? L('풀 이름을 넣으세요.', 'Give the pool a name.') : undefined,
     image: !skipVms && !tpl ? L('템플릿을 고르거나 "VM은 나중에"를 고르세요.', 'Pick a template, or "VMs later".') : undefined,
     vms: !skipVms && !/^[A-Za-z0-9][A-Za-z0-9-]{0,40}$/.test(prefix.trim()) ? L('이름 앞부분은 영문 · 숫자 · 하이픈입니다.', 'The name prefix takes letters, digits and hyphens.')
-      : !skipVms && tpl && (vcpu < 1 || memGb < 1) ? L('VM 1대 vCPU와 메모리를 넣으세요.', 'Give the vCPU and memory per VM.') : undefined,
+      : !skipVms && z.problem === 'size' ? L('VM 1대 vCPU와 메모리를 넣으세요.', 'Give the vCPU and memory per VM.')
+      : !skipVms && z.problem === 'disk' ? L(`디스크는 템플릿(${z.minDisk} GB)보다 작게 못 합니다.`, `The disk cannot be below the template (${z.minDisk} GB).`) : undefined,
   };
   const firstProblem = STEPS.map((s) => problems[s]).find(Boolean);
 
@@ -94,7 +89,7 @@ export function DeployWizardPage() {
     if (!skipVms && tpl) {
       steps[1].state = 'run'; show();
       try {
-        const r = await adminApi.clone(pool.id, { template_vmid: tpl.vmid, count, name_prefix: prefix.trim(), full, ...resize, ...(start.trim() ? { start_vmid: Number(start) } : {}) });
+        const r = await adminApi.clone(pool.id, { template_vmid: tpl.vmid, count, name_prefix: prefix.trim(), full, ...z.extras, ...(start.trim() ? { start_vmid: Number(start) } : {}) });
         steps[1].state = r.failed ? 'fail' : 'ok';
         steps[1].note = r.failed ? t('clone.partial').replace('{n}', String(r.created.length)).replace('{vmid}', String(r.failed.vmid)).replace('{error}', r.failed.error)
           : t('clone.started').replace('{n}', String(r.created.length));
@@ -119,7 +114,7 @@ export function DeployWizardPage() {
   const depOpts = (deps.state === 'ok' ? deps.data : []).filter((d) => !n || d.name.toLowerCase().includes(n));
   const flip = (list: string[], set: (v: string[]) => void, id: string) => set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   const clusterName = live.find((c) => c.id === clusterId)?.name ?? clusterId;
-  const capc = useCapacity(clusterId, skipVms || !tpl ? null : { cpu: vcpu, memGb, diskGb: tpl.spec.disk_gb, count, full });
+  const capc = useCapacity(clusterId, skipVms ? null : sizeFor(z, count));
   const cap = capc.cap, capWhy = capc.why;
 
   return (
@@ -223,16 +218,10 @@ export function DeployWizardPage() {
                           <input inputMode="numeric" value={start} onChange={(e) => setStart(e.target.value.replace(/\D/g, ''))} /></label>
                       </div>
                       <small className="muted">{t('clone.prefixHint')}</small>
-                      <div className="form-row form-row-three">
-                        <label><span>{L('VM 1대 vCPU', 'vCPU per VM')}</span>
-                          <input type="number" min={1} max={512} value={vcpu || ''} onChange={(e) => setVcpu(Math.max(0, Math.min(512, Number(e.target.value) || 0)))} /></label>
-                        <label><span>{L('VM 1대 메모리 (GB)', 'Memory per VM (GB)')}</span>
-                          <input type="number" min={1} max={4096} value={memGb || ''} onChange={(e) => setMemGb(Math.max(0, Math.min(4096, Number(e.target.value) || 0)))} /></label>
-                      </div>
-                      <small className="muted">{L('기본값은 템플릿 사양입니다. 바꾸면 복제가 끝난 뒤 VM에 적용됩니다.', 'Defaults to the template. A change is applied to each VM once its clone is done.')}</small>
-                      <div className="field"><span className="field-label">{L('용량', 'Capacity')}</span><CapacityLine c={capc} /></div>
                       <label className="check"><input type="checkbox" checked={full} disabled={tpl?.type === 'lxc'} onChange={(e) => setFull(e.target.checked)} />{t('clone.full')}</label>
                       {!full && <small className="muted">{t('clone.linkedNote')}</small>}
+                      <CloneSizeFields z={z} storages={capc.storages} />
+                      <div className="field"><span className="field-label">{L('용량', 'Capacity')}</span><CapacityLine c={capc} /></div>
                     </>
                   )}
                 </div>
@@ -272,7 +261,7 @@ export function DeployWizardPage() {
                   <dl className="review-list">
                     <dt>{L('풀', 'Pool')}</dt><dd><b>{name.trim() || '-'}</b> · {t(`pooltype.${type}` as MessageKey)} · {clusterName}</dd>
                     <dt>{L('이미지', 'Image')}</dt><dd>{skipVms ? L('나중에', 'Later') : tpl ? `${tpl.name} (${tpl.vmid})` : '-'}</dd>
-                    <dt>{L('VM', 'VMs')}</dt><dd>{skipVms ? '-' : L(`${count}대 · vCPU ${vcpu} · 메모리 ${memGb} GB · ${prefix}-01 … · ${full ? '전체 복제' : '연결 복제'}`, `${count} · ${vcpu} vCPU · ${memGb} GB · ${prefix}-01 … · ${full ? 'full clone' : 'linked clone'}`)}</dd>
+                    <dt>{L('VM', 'VMs')}</dt><dd>{skipVms ? '-' : L(`${count}대 · vCPU ${z.vcpu} · 메모리 ${z.memGb} GB · 디스크 ${z.diskGb} GB · ${prefix}-01 … · ${full ? `전체 복제 → ${z.target || '템플릿과 같은 곳'}` : '연결 복제'}`, `${count} · ${z.vcpu} vCPU · ${z.memGb} GB · ${z.diskGb} GB disk · ${prefix}-01 … · ${full ? `full clone → ${z.target || 'template storage'}` : 'linked clone'}`)}</dd>
                     <dt>{L('대상', 'Granted to')}</dt><dd>{pickDeps.length + pickUsers.length === 0 ? L('나중에 지정', 'Later')
                       : [pickDeps.length && L(`부서 ${pickDeps.length}개${children ? '(하위 포함)' : ''}`, `${pickDeps.length} departments`), pickUsers.length && L(`사용자 ${pickUsers.length}명`, `${pickUsers.length} users`)].filter(Boolean).join(' · ')}</dd>
                     {!skipVms && <><dt>{L('용량', 'Capacity')}</dt><dd><CapacityLine c={capc} /></dd></>}

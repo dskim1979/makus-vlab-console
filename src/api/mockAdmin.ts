@@ -708,6 +708,7 @@ export const mockAdminApi: AdminApi = {
       ({ storage, type, shared, content, status: 'available', used: used * TB, total: total * TB, nodes });
     return delay([
       s('ceph-vm', 'rbd', true, ['images', 'rootdir'], 9.2, 24, ['pve1', 'pve2', 'pve3']),
+      s('san-lvm', 'lvm', true, ['images'], 2.4, 4, ['pve1', 'pve2', 'pve3']),
       s('nfs-iso', 'nfs', true, ['iso', 'vztmpl', 'backup'], 1.4, 8, ['pve1', 'pve2', 'pve3']),
       s('local', 'dir', false, ['iso', 'vztmpl'], 0.02, 0.09, ['pve1']),
       s('local', 'dir', false, ['iso', 'vztmpl'], 0.03, 0.09, ['pve2']),

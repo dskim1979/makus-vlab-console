@@ -17,14 +17,16 @@ export const MEM_LIMIT = 0.85;
 export const LINKED_DISK = 0.2;   // a linked clone is counted at 20% of the template's disk
 
 export type Level = 'ok' | 'warn' | 'over';
+export type Limit = 'mem' | 'cpu' | 'disk';
 export type Reason = { level: Exclude<Level, 'ok'>; ko: string; en: string };
 export type Capacity = {
   level: Level;
   reasons: Reason[];
   mem: { run: number; add: number; need: number; total: number; usable: number; pct: number; n1Total: number };
   cpu: { need: number; cores: number; ratio: number; n1Ratio: number | null; limit: number; threads: boolean };
-  max: { n1: number; safe: number };   // desktops of this size that fit with a node down / within 85%
-  disk: { need: number; free: number; storage: string } | null;
+  max: { n1: number; safe: number; n1By: Limit; safeBy: Limit };   // desktops of this size that fit with a node down / within 85%, and what runs out first
+  disk: { each: number; count: number; need: number; free: number; total: number; used: number; pctAfter: number; storage: string; full: boolean } | null;
+  diskStorage: string | null;   // the storage asked for but not found in the list
   nodes: number;
   stoppedCounted: boolean;   // the engine had no running sums, so stopped guests are in too
 };
@@ -32,10 +34,11 @@ export type Capacity = {
 const GB = 1024 ** 3;
 const r1 = (x: number) => Math.round(x * 10) / 10;
 export const fmtBytes = (b: number) => (b >= 10 * 1024 ** 4 ? `${r1(b / 1024 ** 4)} TB` : `${Math.round(b / GB)} GB`);
+export const fmtDisk = (b: number) => (b >= 1024 ** 4 ? `${r1(b / 1024 ** 4)} TB` : `${Math.round(b / GB)} GB`);   // storage reads better in TB
 
 export function checkCapacity(
   nodes: ClusterNode[], storage: ClusterStorage[] | null,
-  add: { count: number; cpu: number; memGb: number; diskGb?: number; full: boolean }, workload: Workload,
+  add: { count: number; cpu: number; memGb: number; diskGb?: number; full: boolean; storage?: string; node?: string }, workload: Workload,
 ): Capacity | null {
   const usable = nodes.filter((n) => n.online && !n.maintenance && n.mem_total > 0);
   if (!usable.length) return null;
@@ -68,29 +71,34 @@ export function checkCapacity(
   if (ratio > limit) reasons.push({ level: 'over', ...per(ratio) });
   else if (n1Ratio !== null && n1Ratio > limit) { const t = per(n1Ratio); reasons.push({ level: 'warn', ko: `노드 1대 빠지면 ${t.ko}`, en: `${t.en} with one node down` }); }
 
+  // disk: the storage the clones land on (picked for a full clone, the template's for a linked one);
+  // a node-local storage of that name counts on the template's node. PVE's free figure (after replicas).
   let disk: Capacity['disk'] = null;
-  const pools = (storage ?? []).filter((s) => s.content.includes('images') && s.status === 'available' && s.total > 0);
-  if (add.diskGb && pools.length) {
-    const best = pools.reduce((m, s) => (s.total - s.used > m.total - m.used ? s : m), pools[0]);
-    const need = add.count * add.diskGb * GB * (add.full ? 1 : LINKED_DISK);
-    disk = { need, free: best.total - best.used, storage: best.storage };
-    if (need > disk.free) reasons.push({ level: 'over', ko: `디스크 ${fmtBytes(need)} > 여유 ${fmtBytes(disk.free)} (${best.storage})`, en: `disk ${fmtBytes(need)} > free ${fmtBytes(disk.free)} (${best.storage})` });
-    else if (best.used + need > best.total * MEM_LIMIT) reasons.push({ level: 'warn', ko: `${best.storage} 사용률 ${Math.round((best.used + need) / best.total * 100)}%로 오름`, en: `${best.storage} goes to ${Math.round((best.used + need) / best.total * 100)}%` });
+  const same = (storage ?? []).filter((x) => x.storage === add.storage && x.total > 0);
+  const st = same.find((x) => !add.node || x.shared || x.nodes.includes(add.node)) ?? same[0];
+  const diskEach = add.diskGb ? add.diskGb * GB * (add.full ? 1 : LINKED_DISK) : 0;
+  if (diskEach && st) {
+    const need = add.count * diskEach;
+    const pctAfter = (st.used + need) / st.total;
+    disk = { each: diskEach, count: add.count, need, free: st.total - st.used, total: st.total, used: st.used, pctAfter, storage: st.storage, full: add.full };
+    if (need > disk.free) reasons.push({ level: 'over', ko: `디스크 ${fmtDisk(need)} > 여유 ${fmtDisk(disk.free)} (${st.storage})`, en: `disk ${fmtDisk(need)} > free ${fmtDisk(disk.free)} (${st.storage})` });
+    else if (pctAfter > MEM_LIMIT) reasons.push({ level: 'warn', ko: `${st.storage} 사용률 ${Math.round(pctAfter * 100)}%로 오름 (기준 85%)`, en: `${st.storage} goes to ${Math.round(pctAfter * 100)}% (limit 85%)` });
   }
 
-  // how many of this size fit: memory and CPU (and disk for the 85% figure), never below 0
+  // how many of this size fit, and which runs out first; never below 0
   const fit = (room: number, each: number) => (each > 0 ? Math.max(0, Math.floor(room / each)) : Infinity);
   const memEach = add.memGb * GB;
-  const diskEach = add.diskGb ? add.diskGb * GB * (add.full ? 1 : LINKED_DISK) : 0;
   const n1Cores = cores - maxCores;
-  const max = {
-    safe: Math.min(fit(total * MEM_LIMIT - runMem, memEach), fit(limit * cores - runCpu, add.cpu), disk ? fit(disk.free, diskEach) : Infinity),
-    n1: usable.length > 1 ? Math.min(fit(n1Total - runMem, memEach), fit(limit * n1Cores - runCpu, add.cpu)) : 0,
-  };
-  max.n1 = Math.min(max.n1, max.safe);
+  const least = (c: [Limit, number][]) => c.reduce((m, x) => (x[1] < m[1] ? x : m));
+  const diskFit = disk ? fit(disk.total * MEM_LIMIT - disk.used, diskEach) : Infinity;
+  const [safeBy, safe] = least([['mem', fit(total * MEM_LIMIT - runMem, memEach)], ['cpu', fit(limit * cores - runCpu, add.cpu)], ['disk', diskFit]]);
+  const [n1By, n1] = usable.length > 1
+    ? least([['mem', fit(n1Total - runMem, memEach)], ['cpu', fit(limit * n1Cores - runCpu, add.cpu)], ['disk', diskFit]])
+    : ['mem' as Limit, 0];
+  const max = { safe, safeBy, n1: Math.min(n1, safe), n1By: n1 <= safe ? n1By : safeBy };
   const level: Level = reasons.some((x) => x.level === 'over') ? 'over' : reasons.length ? 'warn' : 'ok';
   return {
-    level, reasons, nodes: usable.length, stoppedCounted, disk,
+    level, reasons, nodes: usable.length, stoppedCounted, disk, diskStorage: !st && diskEach && add.storage ? add.storage : null,
     mem: { run: runMem, add: add.count * memEach, need: memNeed, total, usable: total * MEM_LIMIT, pct, n1Total },
     max,
     cpu: { need: cpuNeed, cores, ratio, n1Ratio, limit, threads },
