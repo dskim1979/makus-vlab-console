@@ -8,6 +8,7 @@ import { useI18n } from '../../i18n';
 import { directoryApi, joinCodeText, type DomainJoin } from '../../api/directory';
 import { logonApi, type LogonInstall } from '../../api/logonSso';
 import { useL } from './OpsPages';
+import { CapacityLine, useCapacity } from '../CapacityLine';
 
 export function AddVmDialog({ pool, onClose, onAdded }: { pool: Pool; onClose: () => void; onAdded: () => void }) {
   const { t } = useI18n();
@@ -68,7 +69,7 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
   pool?: Pool; pools?: Pool[]; templateVmid?: number; defaultFull?: boolean;
   onClose: () => void; onDone: (n: { kind: 'info' | 'error'; text: string }) => void;
 }) {
-  const { t } = useI18n();
+  const { t, pick } = useI18n();
   const [poolId, setPoolId] = useState(fixed?.id ?? pools?.[0]?.id ?? '');
   const pool = (fixed ?? pools?.find((x) => x.id === poolId))!;
   const templates = useLoad(useCallback(() => adminApi.templates(pool.cluster_id), [pool.cluster_id]), [pool.cluster_id]);
@@ -86,6 +87,8 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
   const [start, setStart] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const capc = useCapacity(pool.cluster_id, tpl ? { spec: tpl.spec, count, full } : null);
+  const L = (ko: string, en: string) => pick({ ko, en });
 
   async function submit() {
     if (!tpl) return;
@@ -153,6 +156,8 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
         <span>{t('clone.full')}</span>
       </label>
       {!full && <small className="muted">{t('clone.linkedNote')}</small>}
+      <div className="field"><span className="field-label">{L('용량', 'Capacity')}</span><CapacityLine c={capc} /></div>
+      {capc.cap?.level === 'over' && <div className="alert error small" role="alert">{L(`용량 넘침: ${capc.why}. 그래도 복제할 수 있습니다.`, `Over capacity: ${capc.why}. You can still clone.`)}</div>}
       <label>
         <span>{t('clone.startVmid')}</span>
         <input inputMode="numeric" pattern="[0-9]*" value={start} onChange={(e) => setStart(e.target.value.replace(/D/g, ''))} />
