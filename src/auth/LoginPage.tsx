@@ -87,7 +87,7 @@ export function LoginPage() {
           </div>
         </div>
 
-        {isMock && <div className="alert info">{t('login.mock')}</div>}
+        {isMock && <div className="alert info">{t(import.meta.env.VITE_DEMO === '1' ? 'login.demo' : 'login.mock')}</div>}
         {expired && <div className="alert info small" role="status">{t('login.expired')}</div>}
 
         {step === 'change' ? (
