@@ -87,7 +87,10 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
   const [start, setStart] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const capc = useCapacity(pool.cluster_id, tpl ? { spec: tpl.spec, count, full } : null);
+  const [vcpu, setVcpu] = useState(0);
+  const [memGb, setMemGb] = useState(0);
+  useEffect(() => { setVcpu(tpl?.spec.cpu ?? 0); setMemGb(tpl?.spec.memory_gb ?? 0); }, [tpl]);
+  const capc = useCapacity(pool.cluster_id, tpl ? { cpu: vcpu, memGb, diskGb: tpl.spec.disk_gb, count, full } : null);
   const L = (ko: string, en: string) => pick({ ko, en });
 
   async function submit() {
@@ -96,6 +99,8 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
     try {
       const r = await adminApi.clone(pool.id, {
         template_vmid: tpl.vmid, count, name_prefix: prefix.trim(), full,
+        ...(vcpu > 0 && vcpu !== tpl.spec.cpu ? { cores: vcpu } : {}),
+        ...(memGb > 0 && memGb !== tpl.spec.memory_gb ? { memory_mb: Math.round(memGb * 1024) } : {}),
         ...(start.trim() ? { start_vmid: Number(start) } : {}),
       });
       onDone(r.failed
@@ -151,6 +156,12 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
         </label>
       </div>
       <small className="muted">{t('clone.prefixHint')}</small>
+      {tpl && <div className="form-row">
+        <label><span>{L('VM 1대 vCPU', 'vCPU per VM')}</span>
+          <input type="number" min={1} max={512} required value={vcpu || ''} onChange={(e) => setVcpu(Math.max(0, Math.min(512, Number(e.target.value) || 0)))} /></label>
+        <label><span>{L('VM 1대 메모리 (GB)', 'Memory per VM (GB)')}</span>
+          <input type="number" min={1} max={4096} required value={memGb || ''} onChange={(e) => setMemGb(Math.max(0, Math.min(4096, Number(e.target.value) || 0)))} /></label>
+      </div>}
       <label className="check">
         <input type="checkbox" checked={full} disabled={tpl?.type === 'lxc'} onChange={(e) => setFull(e.target.checked)} />
         <span>{t('clone.full')}</span>
