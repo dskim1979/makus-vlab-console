@@ -156,7 +156,7 @@ export function MaintenancePage() {
                   <tbody>{d.runs.map((r) => (
                     <tr key={r.id} className={r.id === shown ? 'selected' : undefined}>
                       <td className="small">{when(r.started_at)}{r.trigger === 'manual' && <span className="muted"> · {L('수동', 'manual')}</span>}</td>
-                      <td>{r.job_name}{r.job_name !== kindText(L, r) && <span className="muted small"> {kindText(L, r)}</span>}</td>
+                      <td>{r.job_name}{!r.job_name.includes(kindText(L, r)) && <span className="muted small"> {kindText(L, r)}</span>}</td>
                       <td>{r.state === 'running' && r.stop ? <span className="chip chip-warn">{L('중지 중', 'Stopping')}</span> : <StateChip state={r.state === 'running' ? 'running' : 'done'} />}</td>
                       <td>{r.counts.done}</td>
                       <td className={r.counts.failed ? 'strong' : undefined}>{r.counts.failed}</td>
