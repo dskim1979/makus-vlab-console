@@ -53,7 +53,7 @@ export const MODULES: AdminModule[] = [
   {
     id: 'pools', group: 'desk', icon: 'pool', tone: 'violet',
     label: { ko: '데스크톱', en: 'Desktops' },
-    summary: { ko: '풀(배포 · 정책 · 권한), 모든 VM, 풀별 상태, 접속 설정(USB · 외부 데스크톱)', en: 'Pools (deploy, policy, access), all VMs, state by pool, access settings (USB, external desktops)' },
+    summary: { ko: '풀(배포 · 정책 · 권한), 모든 VM, 풀별 상태, 접속 설정(USB · 외부 데스크톱), 유지 관리 작업(업데이트 · 검사)', en: 'Pools (deploy, policy, access), all VMs, state by pool, access settings (USB, external desktops), maintenance (updates, scans)' },
     pages: [
       { id: 'list', label: { ko: '풀', en: 'Pools' }, phase: 1, render: 'pools/list' },
       { id: 'deploy', label: { ko: '데스크톱 배포', en: 'Deploy desktops' }, phase: 1, hidden: true, render: 'pools/deploy' },
@@ -62,6 +62,7 @@ export const MODULES: AdminModule[] = [
       { id: 'access', label: { ko: '접속 설정', en: 'Access settings' }, phase: 1, feature: ['external'], tabs: [
         T('usb', 'USB 장치', 'USB devices', 'pools/usb'),
         T('external', '외부 데스크톱', 'External desktops', 'pools/external')] },
+      { id: 'maintenance', label: { ko: '유지 관리 작업', en: 'Maintenance' }, phase: 1, render: 'pools/maintenance' },
     ],
   },
   {
