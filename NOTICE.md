@@ -20,6 +20,8 @@ VDI 기능 · 이 콘솔 · 전용 클라이언트는 (주)매커스시스템즈
 
 The Proxmox cluster management inside the engine this console connects to is based on PegaProx (© 2025-2026 PegaProx Team, AGPL-3.0); the VDI features, this console and the client are MAKUS SYSTEMS' own.
 
+Proxmox 는 Proxmox Server Solutions GmbH 의 상표이며, NVIDIA·AMD·Intel·Xilinx 는 각 회사의 상표입니다.
+
 ## Background photos (Unsplash)
 
 `public/backgrounds/1.jpg` - `6.jpg` (and their thumbnails) are photos published under the Unsplash License
