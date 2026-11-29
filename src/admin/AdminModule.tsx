@@ -7,6 +7,7 @@ import { useI18n } from '../i18n';
 import { SETTINGS_PATH, findModule, findRender, legacyPath, pageVisible, visibleModules, visibleTabs } from './modules';
 import { AccelInventoryPage, MappingsPage, VgpuProfilesPage } from './pages/AccelPages';
 import { LeasesPage } from './pages/LeasesPage';
+import { MaintenancePage } from './pages/MaintenancePage';
 import { DeployWizardPage } from './pages/DeployWizard';
 import { LabSchedulesPage, LabsPage, ScheduledPoolsPage, TerminalsPage } from './pages/LabPages';
 import { ReservationsPage } from './pages/ReservationsPage';
@@ -85,6 +86,7 @@ function pageBody(key: string, subId?: string) {
   if (key === 'vms/environments') return <EnvCatalogPage />;
   if (key === 'pools/usb') return <UsbLibraryPage />;
   if (key === 'pools/external') return <ExternalDesktopsPage />;
+  if (key === 'pools/maintenance') return <MaintenancePage />;
   if (key === 'users/signups') return <SignupsPage />;
   if (key === 'users/departments') return <DepartmentsPage />;
   if (key === 'accel/boards') return <BoardsPage />;
