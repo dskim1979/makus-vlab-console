@@ -14,14 +14,18 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-1559d6"></a>
+  <a href="https://github.com/dskim1979/makus-vlab-console/releases/latest"><img alt="Version" src="https://img.shields.io/badge/version-1.4.0-blue"></a>
   <img alt="Free and open source" src="https://img.shields.io/badge/100%25-free%20%26%20open%20source-2ea44f">
 </p>
 
 <p align="center">
   <a href="https://github.com/dskim1979/makus-vlab">엔진(makus-vlab)</a> ·
   <a href="deploy/README.md">서버에 설치</a> ·
-  <a href="NOTICE.md">고지</a>
+  <a href="NOTICE.md">고지</a> ·
+  <a href="https://github.com/dskim1979/makus-vlab-console/releases">릴리스(바뀐 내용)</a>
 </p>
+
+<p align="center">엔진과 콘솔은 같은 버전 번호를 씁니다(지금 <b>1.4.0</b>).</p>
 
 ---
 
