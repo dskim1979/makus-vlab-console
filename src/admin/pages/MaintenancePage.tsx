@@ -51,7 +51,7 @@ export function StateChip({ state }: { state: ItemState | 'running' | 'done' }) 
 
 const CODE_KO: Record<string, string> = {
   BUSY: '사용 중', NOT_RUNNING: 'VM 꺼짐', NO_AGENT: '게스트 에이전트 응답 없음', NOT_WINDOWS: 'Windows 아님', NO_VM: 'VM 없음',
-  NO_CLUSTER: '클러스터 연결 안 됨', WINDOW_END: '시간 끝남', STOPPED: '중지됨', TIMEOUT: '시간 초과로 중단', LOST: '결과 못 받음',
+  NO_CLUSTER: '클러스터 연결 안 됨', SCAN_BUSY: '이미 검사 중 · 5분 뒤 다시', WINDOW_END: '시간 끝남', STOPPED: '중지됨', TIMEOUT: '시간 초과로 중단', LOST: '결과 못 받음',
   START_FAILED: '시작 실패', AGENT_EXEC_DISABLED: '에이전트가 명령 실행을 막음', NO_RESULT: '결과 없음', FAILED: '실패',
 };
 
