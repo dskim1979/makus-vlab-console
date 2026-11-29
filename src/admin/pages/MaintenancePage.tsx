@@ -63,7 +63,7 @@ function itemText(L: (k: string, e: string) => string, i: MaintItem) {
     if (r.threats !== undefined) return r.threats ? L(`위협 ${r.threats}건: ${(r.threat_names ?? []).join(', ')}`, `${r.threats} threat(s): ${(r.threat_names ?? []).join(', ')}`) : L('위협 없음', 'No threats');
     return i.detail;
   }
-  if (i.state === 'running') return '';
+  if (i.state === 'running') return i.detail.startsWith('disconnected:') ? L('연결 끊김 · 진행', 'Disconnected · running') : '';
   const code = CODE_KO[i.code];
   const who = i.detail.replace(/^signed in: /, '').replace(/ - put off$/, '').replace(/ until the end of the window$/, '');
   const hm = i.busy_since ? new Date(i.busy_since).toTimeString().slice(0, 5) : '';
@@ -145,7 +145,7 @@ export function MaintenancePage() {
                 </table></div>)}
             </section>
 
-            {shown && <RunPanel key={shown} runId={shown} onStop={(id) => act(() => maintApi.stop(id), L('남은 VM은 시작하지 않습니다.', 'No more VMs start.'))} tick={d.runs} />}
+            {shown && <RunPanel key={shown} runId={shown} onStop={(id) => act(() => maintApi.stop(id), L('중지했습니다. 도는 검사도 멈춥니다(업데이트 설치는 끝까지).', 'Stopped. Running scans stop too (an update install finishes).'))} tick={d.runs} />}
 
             <section className="panel">
               <h2 className="section-title">{L('기록', 'History')}</h2>
@@ -157,7 +157,7 @@ export function MaintenancePage() {
                     <tr key={r.id} className={r.id === shown ? 'selected' : undefined}>
                       <td className="small">{when(r.started_at)}{r.trigger === 'manual' && <span className="muted"> · {L('수동', 'manual')}</span>}</td>
                       <td>{r.job_name}{r.job_name !== kindText(L, r) && <span className="muted small"> {kindText(L, r)}</span>}</td>
-                      <td>{r.state === 'running' ? <StateChip state="running" /> : <StateChip state="done" />}</td>
+                      <td>{r.state === 'running' && r.stop ? <span className="chip chip-warn">{L('중지 중', 'Stopping')}</span> : <StateChip state={r.state === 'running' ? 'running' : 'done'} />}</td>
                       <td>{r.counts.done}</td>
                       <td className={r.counts.failed ? 'strong' : undefined}>{r.counts.failed}</td>
                       <td>{r.counts.skipped}</td>
@@ -186,7 +186,7 @@ function RunPanel({ runId, onStop, tick }: { runId: string; onStop: (id: string)
           <>
             <div className="panel-head">
               <div style={{ flex: 1 }}>
-                <h2 className="section-title">{run.job_name} <StateChip state={run.state === 'running' ? 'running' : 'done'} /></h2>
+                <h2 className="section-title">{run.job_name} {run.state === 'running' && run.stop ? <span className="chip chip-warn">{L('중지 중', 'Stopping')}</span> : <StateChip state={run.state === 'running' ? 'running' : 'done'} />}</h2>
                 <p className="muted small" style={{ margin: 0 }}>
                   {when(run.started_at)} – {run.ended_at ? when(run.ended_at) : L(`${when(run.window_end)}까지`, `until ${when(run.window_end)}`)}
                   {' · '}{L(`동시 ${run.settings.max_total}대 · 노드당 ${run.settings.max_per_node}`, `${run.settings.max_total} at once · ${run.settings.max_per_node}/node`)}
@@ -194,7 +194,7 @@ function RunPanel({ runId, onStop, tick }: { runId: string; onStop: (id: string)
                 </p>
               </div>
               {run.state === 'running' && !run.stop && <div className="page-tools">
-                <button type="button" className="btn small-btn danger" onClick={() => { if (confirm(L('남은 VM을 시작하지 않을까요? 도는 VM은 끝까지 둡니다.', 'Start no more VMs? Running ones finish.'))) onStop(run.id); }}>{L('중지', 'Stop')}</button>
+                <button type="button" className="btn small-btn danger" onClick={() => { if (confirm(L('중지할까요? 도는 검사도 멈춥니다. 설치 중인 업데이트는 끝까지 둡니다.', 'Stop? Running scans stop too; an update install is left to finish.'))) onStop(run.id); }}>{L('중지', 'Stop')}</button>
               </div>}
             </div>
             <SettingsStatus items={[
@@ -214,7 +214,7 @@ function RunPanel({ runId, onStop, tick }: { runId: string; onStop: (id: string)
                   <td><StateChip state={i.state} /></td>
                   <td className="small nowrap">{i.started_at ? when(i.started_at) : '-'}{i.ended_at ? ` – ${when(i.ended_at)}` : ''}</td>
                   <td className="small" title={(i.result?.titles ?? []).join('\n') || undefined}>{itemText(L, i)}</td>
-                  <td className="small">{i.rebooted ? L('재시작함', 'Restarted') : i.reboot_required ? <span className="chip chip-warn">{L('필요', 'Needed')}</span> : '-'}</td>
+                  <td className="small">{i.rebooted ? L('재시작함', 'Restarted') : i.code === 'RESTART_WAIT' ? <span className="chip chip-warn">{L('재시작 대기(연결 끊긴 사용자)', 'Waiting to restart (disconnected user)')}</span> : i.reboot_required ? <span className="chip chip-warn">{L('필요', 'Needed')}</span> : '-'}</td>
                 </tr>))}</tbody>
             </table></div>
           </>

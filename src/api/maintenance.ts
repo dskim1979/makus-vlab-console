@@ -120,7 +120,7 @@ function counts(r: MockRun): RunCounts {
 function step(r: MockRun) {
   if (r.state !== 'running') return;
   r.ticks += 1;
-  if (r.ticks % 2) return;
+  if (r.ticks % 2 && !r.stop) return;
   const running = r.items.find((i) => i.state === 'running');
   if (running) {
     Object.assign(running, running.vmid === 302
@@ -130,7 +130,7 @@ function step(r: MockRun) {
   const next = r.items.find((i) => i.state === 'queued');
   if (r.stop) {
     for (const i of r.items) {
-      if (i.state === 'queued') Object.assign(i, { state: 'skipped', code: 'STOPPED', detail: 'stopped by an admin' });
+      if (i.state === 'queued' || (i.state === 'running' && r.kind === 'scan')) Object.assign(i, { state: 'skipped', code: 'STOPPED', detail: 'stopped by an admin', ended_at: iso(new Date()) });
     }
   } else if (next) {
     Object.assign(next, { state: 'running', started_at: iso(new Date()) });
