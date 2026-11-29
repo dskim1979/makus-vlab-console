@@ -14,10 +14,13 @@ This console (MOAVI Desk console, © MAKUS SYSTEMS) is licensed under the GNU AG
 | Pretendard 글꼴 1.3.9 (`public/fonts/PretendardVariable.woff2`) — 본문 · 표 | SIL OFL 1.1 ([public/fonts/OFL-Pretendard.txt](public/fonts/OFL-Pretendard.txt)) |
 
 ## 처리 엔진 / Engine
-이 콘솔이 연결하는 처리 엔진은 PegaProx(© 2025-2026 PegaProx Team, AGPL-3.0)를 기반으로 합니다.
+이 콘솔이 연결하는 처리 엔진 안의 Proxmox 클러스터 관리 부분은 PegaProx(© 2025-2026 PegaProx Team, AGPL-3.0)를 바탕으로 합니다.
+VDI 기능 · 이 콘솔 · 전용 클라이언트는 (주)매커스시스템즈가 새로 만들었습니다. 엔진 화면의 "Powered by PegaProx" 표시는 AGPL-3.0 제7조(b)에 따라 유지합니다.
 엔진 소스(수정본): https://github.com/dskim1979/makus-vlab · 원본: https://github.com/PegaProx/project-pegaprox
 
-The engine this console connects to is based on PegaProx (© 2025-2026 PegaProx Team, AGPL-3.0).
+The Proxmox cluster management inside the engine this console connects to is based on PegaProx (© 2025-2026 PegaProx Team, AGPL-3.0); the VDI features, this console and the client are MAKUS SYSTEMS' own.
+
+Proxmox 는 Proxmox Server Solutions GmbH 의 상표이며, NVIDIA·AMD·Intel·Xilinx 는 각 회사의 상표입니다.
 
 ## Background photos (Unsplash)
 

@@ -706,11 +706,11 @@ export const messages = {
 
   'about.title': { ko: '정보', en: 'About' },
   'about.version': { ko: '버전', en: 'Version' },
-  'about.engine': { ko: '기반 기술', en: 'Based on' },
+  'about.engine': { ko: '엔진의 클러스터 관리', en: 'Engine cluster management' },
   'about.source': { ko: '엔진 소스', en: 'Engine source' },
   'about.engineText': {
-    ko: '이 제품의 처리 엔진은 PegaProx(AGPL-3.0)를 바탕으로 (주)매커스시스템즈가 수정·확장한 것입니다.',
-    en: 'The engine of this product is PegaProx (AGPL-3.0), modified and extended by MAKUS SYSTEMS.',
+    ko: '엔진 안의 Proxmox 클러스터 관리 부분은 PegaProx(AGPL-3.0)를 바탕으로 합니다. VDI 기능 · 콘솔 · 전용 클라이언트는 (주)매커스시스템즈가 새로 만들었습니다.',
+    en: "The Proxmox cluster management inside the engine is based on PegaProx (AGPL-3.0). The VDI features, this console and the client were built new by MAKUS SYSTEMS.",
   },
   'inf.title': { ko: '인프라 모니터링', en: 'Infrastructure monitoring' },
   'inf.range': { ko: '기간', en: 'Range' },

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <b>MOAVI Desk는 100% 무료 오픈소스로 배포됩니다</b> — 콘솔 · 엔진 AGPL-3.0, Windows 클라이언트 MIT. 라이선스 비용 없이 내려받아 설치하고, 고치고, 다시 배포할 수 있습니다. 유상은 구축 대행뿐입니다.
+  <b>MOAVI Desk는 100% 무료 오픈소스로 배포됩니다</b> — 콘솔 · 엔진 AGPL-3.0, 전용 클라이언트(Windows · macOS · Android) MIT. 라이선스 비용 없이 내려받아 설치하고, 고치고, 다시 배포할 수 있습니다. 유상은 구축 대행뿐입니다.
 </p>
 
 <p align="center">
@@ -412,11 +412,22 @@ nginx 는 `proxy_set_header Host $http_host;` 로 둡니다.
 예외는 설정 > 플랫폼 설정 > 서버 이중화의 엔진 `/api/ha/*` 하나입니다: 대기 서버는 `/api/ha/` 밖의 쓰기를 활성 서버로 넘기므로,
 승격처럼 그 서버에서 일어나야 하는 일은 감싸지 않고 엔진 경로를 그대로 부릅니다.
 
-## 고지·라이선스
+## 라이선스와 출처
 
-- 모든 화면 하단·로그인·정보 창의 **"Powered by PegaProx"** 고지는 엔진의 AGPL-3.0 제7조(b) 저작자 표시라 지우거나 가리지 않습니다
-  (`src/components/EngineNotice.tsx`, [NOTICE.md](NOTICE.md)).
-- 이 콘솔은 **GNU AGPL-3.0**으로 배포합니다([LICENSE](LICENSE)). 누구나 무료로 쓰고 고치고 다시 배포할 수 있고, 고친 것을 네트워크 서비스로
-  제공하면 그 소스도 같은 라이선스로 공개합니다. 로그인 화면과 정보 창에 소스 링크가 있습니다(제13조). 사용한 공개 라이브러리는 [NOTICE.md](NOTICE.md).
-- MOAVI Desk 전체: 콘솔 AGPL-3.0, 엔진 [makus-vlab](https://github.com/dskim1979/makus-vlab) AGPL-3.0(엔진 안의 Proxmox 클러스터 관리 부분만 PegaProx 바탕, VDI 기능 · 콘솔 · 클라이언트는 새로 만듦), Windows 클라이언트
-  [moavi-desk](https://github.com/dskim1979/moavi-desk) MIT. 소프트웨어 · 업데이트 · 기술 지원은 무료이고, 유상은 (주)매커스시스템즈의 **구축 대행**(설계 · 설치 · 전환)뿐입니다. 구축 매뉴얼로 직접 설치하면 비용이 들지 않습니다.
+MOAVI Desk 콘솔은 GNU Affero General Public License v3.0([LICENSE](LICENSE))으로 배포합니다.
+
+MOAVI Desk 는 (주)매커스시스템즈가 만든 VDI 플랫폼입니다. 데스크톱 풀 · 접속 · 자동 로그인 · 게이트웨이 · 네트워크 격리 ·
+내장 디렉터리 · 가속 카드 · 예약 같은 VDI 기능과 이 관리 콘솔 · 사용자 작업 공간 · 전용 클라이언트는 모두 새로 만들었습니다.
+엔진([makus-vlab](https://github.com/dskim1979/makus-vlab)) 안의 Proxmox 클러스터 관리 부분(노드 · VM 관리, 고가용성, 백업 연동,
+예전 관리 화면)은 오픈소스 프로젝트 **PegaProx**(© 2025-2026 PegaProx Team, AGPL-3.0)를 바탕으로 합니다.
+AGPL-3.0 제7조(b)에 따른 저작자 표시는 [NOTICE.md](NOTICE.md) 에 있으며, 제품 화면(모든 화면 하단 · 로그인 · 정보 창,
+`src/components/EngineNotice.tsx`)의 "Powered by PegaProx" 표시와 저작권 고지는 라이선스상 지우거나 가릴 수 없습니다.
+네트워크로 서비스하는 경우 제13조에 따라 사용자에게 소스 코드를 제공해야 합니다 — 로그인 화면과 정보 창에 소스 링크가 있습니다.
+
+- 라이선스: 콘솔 · 엔진 AGPL-3.0, 전용 클라이언트(Windows · macOS · Android, [moavi-desk](https://github.com/dskim1979/moavi-desk)) MIT.
+  사용한 공개 라이브러리는 [NOTICE.md](NOTICE.md).
+- 소프트웨어 · 업데이트 · 기술 지원은 무료이고, 유상은 (주)매커스시스템즈의 **구축 대행**(설계 · 설치 · 전환)뿐입니다.
+  구축 매뉴얼로 직접 설치하면 비용이 들지 않습니다.
+
+Proxmox 는 Proxmox Server Solutions GmbH 의 상표이며, NVIDIA·AMD·Intel·Xilinx 는 각 회사의 상표입니다.
+

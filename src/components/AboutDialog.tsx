@@ -46,7 +46,7 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
         {b.docsUrl && <><dt>{t('wl.docs')}</dt><dd><a href={b.docsUrl} target="_blank" rel="noreferrer">{pick({ ko: '문서 열기', en: 'Open the docs' })}</a></dd></>}
         <dt>{pick({ ko: '라이선스', en: 'Licence' })}</dt>
         <dd>
-          {pick({ ko: '콘솔 · 엔진 AGPL-3.0, Windows 클라이언트 MIT', en: 'Console and engine AGPL-3.0, Windows client MIT' })}
+          {pick({ ko: '콘솔 · 엔진 AGPL-3.0, 전용 클라이언트(Windows · macOS · Android) MIT', en: 'Console and engine AGPL-3.0, client (Windows, macOS, Android) MIT' })}
           <br />
           <a href={BRAND.sources.console} target="_blank" rel="noreferrer">{pick({ ko: '콘솔 소스', en: 'Console source' })}</a>
           {' · '}
