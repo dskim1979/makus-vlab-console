@@ -1956,3 +1956,27 @@ tr.clickable:hover td { background: var(--surface-2); }
 .nm-mx-open { background: var(--danger-soft); color: var(--danger); }
 .nm-mx-warn { background: var(--warn-soft); color: var(--warn); }
 .nm-editor { display: grid; gap: .55rem; }
+
+/* 설정 > 업데이트 and the portal's client notice: release notes, the client version bars */
+.release-box { margin: .75rem 0 0; border: 1px solid var(--border); border-radius: 8px; padding: .55rem .8rem; background: var(--surface); }
+.release-box > summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.release-notes { color: var(--text); font-size: .92rem; line-height: 1.55; }
+.release-notes h4 { margin: .7rem 0 .25rem; font-size: .95rem; font-weight: 700; }
+.release-notes ul { margin: 0 0 .35rem; padding-left: 1.2rem; }
+.release-notes p { margin: .3rem 0; }
+.subpanel { display: flex; flex-direction: column; gap: .6rem; padding: .8rem; border: 1px solid var(--border); border-radius: 8px; margin: .25rem 0 .5rem; }
+.dist-bar-cell { width: 28%; min-width: 90px; }
+.dist-bar { display: block; height: 10px; border-radius: 3px; background: var(--ok); min-width: 4px; }
+.dist-bar.st-update { background: var(--warn); }
+.dist-bar.st-old { background: var(--danger, #C62828); }
+small.t-warn { color: var(--warn); font-weight: 600; }
+.client-update { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.client-update .grow { flex: 1 1 280px; }
+.client-update-bar { margin: 0 0 1rem; color: var(--text); }
+.client-update-bar.info { border-left: 3px solid var(--accent); }
+.client-update-bar.warn { border-left: 3px solid var(--warn); }
+.client-update-bar .release-notes { margin-top: .5rem; }
+/* a newer version: a dot on the user button, a tag on 정보 (components/useUpdateNotice) */
+.avatar { position: relative; }
+.upd-dot { position: absolute; top: -2px; right: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); border: 2px solid var(--surface); }
+.upd-tag { margin-left: auto; padding: 0 .45rem; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; color: #fff; background: var(--warn); }

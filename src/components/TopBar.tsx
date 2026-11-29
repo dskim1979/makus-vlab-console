@@ -11,6 +11,7 @@ import { BrandLockup } from './Brand';
 import { Icon } from './Icon';
 import { MyAccountDialog } from './MyAccountDialog';
 import { TaskIndicator } from './TaskIndicator';
+import { useUpdateNotice } from './useUpdateNotice';
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -36,6 +37,8 @@ export function TopBar({ mode, onMenu }: { mode: 'workspace' | 'console'; onMenu
   const { pref, mode: theme, setPref } = useTheme();
   const { color, setColor } = useColorTheme();
   const backdrop = useBackdrop();
+  const update = useUpdateNotice(isAdmin);   // 정보 says when a newer version is out; a dot on the menu
+  const newer = !!update?.any;
 
   useEffect(() => {
     if (!open) return;
@@ -106,7 +109,7 @@ export function TopBar({ mode, onMenu }: { mode: 'workspace' | 'console'; onMenu
                   <Icon name="info" size={16} />{t('sup.feedback')}
                 </a>
                 <button type="button" role="menuitem" onClick={() => { setHelp(false); setAbout(true); }}>
-                  <Icon name="book" size={16} />{t('nav.about')}
+                  <Icon name="book" size={16} />{t('nav.about')}{newer && <span className="upd-tag">{pick({ ko: '새 버전', en: 'New' })}</span>}
                 </button>
               </div>
             )}
@@ -122,7 +125,7 @@ export function TopBar({ mode, onMenu }: { mode: 'workspace' | 'console'; onMenu
         </button>
         <div className="tb-user" ref={ref}>
           <button type="button" className="tb-user-btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)}>
-            <span className="avatar" aria-hidden="true">{initials(name)}</span>
+            <span className="avatar" aria-hidden="true">{initials(name)}{newer && <span className="upd-dot" />}</span>
             <span className="tb-user-name">{name}</span>
             <Icon name="chevron" size={14} />
           </button>
@@ -170,7 +173,7 @@ export function TopBar({ mode, onMenu }: { mode: 'workspace' | 'console'; onMenu
                 <Icon name="info" size={16} />{t('sup.feedback')}
               </a>
               <button type="button" role="menuitem" onClick={() => { setOpen(false); setAbout(true); }}>
-                <Icon name="info" size={16} />{t('nav.about')}
+                <Icon name="info" size={16} />{t('nav.about')}{newer && <span className="upd-tag">{pick({ ko: '새 버전', en: 'New' })}</span>}
               </button>
               <button type="button" role="menuitem" className="danger" onClick={() => logout()}>
                 <Icon name="logout" size={16} />{t('nav.logout')}
@@ -179,7 +182,7 @@ export function TopBar({ mode, onMenu }: { mode: 'workspace' | 'console'; onMenu
           )}
         </div>
       </div>
-      <AboutDialog open={about} onClose={() => setAbout(false)} />
+      <AboutDialog open={about} onClose={() => setAbout(false)} update={update} />
       <MyAccountDialog open={account} onClose={() => setAccount(false)} />
     </header>
   );

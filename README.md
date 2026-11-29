@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-1559d6"></a>
-  <a href="https://github.com/dskim1979/makus-vlab-console/releases/latest"><img alt="Version" src="https://img.shields.io/badge/version-1.4.0-blue"></a>
+  <a href="https://github.com/dskim1979/makus-vlab-console/releases/latest"><img alt="Version" src="https://img.shields.io/badge/version-1.4.1-blue"></a>
   <img alt="Free and open source" src="https://img.shields.io/badge/100%25-free%20%26%20open%20source-2ea44f">
 </p>
 
@@ -25,7 +25,7 @@
   <a href="https://github.com/dskim1979/makus-vlab-console/releases">릴리스(바뀐 내용)</a>
 </p>
 
-<p align="center">엔진과 콘솔은 같은 버전 번호를 씁니다(지금 <b>1.4.0</b>).</p>
+<p align="center">엔진과 콘솔은 같은 버전 번호를 씁니다(지금 <b>1.4.1</b>).</p>
 
 ---
 
@@ -112,6 +112,8 @@
 
 ![유지 관리 작업](docs/images/maintenance.png)
 
+- **업데이트** (설정 › 플랫폼 설정 › 업데이트): GitHub 릴리스에서 엔진 · 콘솔 · 전용 클라이언트의 새 버전을 하루 한 번 확인합니다. 릴리스 노트와 업데이트 방법, 사용자 클라이언트 버전 분포, 최소 버전을 한 화면에서 보고, 폐쇄망은 버전과 설치 파일 주소를 직접 넣습니다. 새 버전은 **정보** 창과 웹 포털(내 OS용 클라이언트)에도 알립니다.
+
 ## Windows 자동 로그인 (Moavi Logon)
 
 풀 정책 › 전원 › **Windows 자동 로그인**을 켜면 포털에 로그인한 사용자가 RDP 로 바로 바탕 화면에 들어갑니다(비밀번호를 두 번 넣지 않음).
@@ -127,7 +129,7 @@
 ### 사용자 작업 공간 (`/`)
 배정된 데스크톱을 한 화면에서 보고 바로 접속합니다. 즐겨찾기, 켜져 있는 것만 보기, 검색을 지원합니다.
 접속은 브라우저(noVNC), SPICE 파일, RDP 파일, 브라우저 RDP(보안 게이트웨이) 중 풀 정책이 허용한 방식으로 합니다. [접속 ▾]에서 방식을 고르면 그 데스크톱의 기본이 됩니다. Windows 데스크톱은 처음 RDP로 접속할 때 엔진이 원격 데스크톱 · H.264/AVC 444 · UDP를 설정하고, Linux 데스크톱은 xrdp가 있을 때만 RDP로, 없으면 SPICE로 엽니다.
-전용 클라이언트 **MOAVI Desk** [v1.1.10](https://github.com/dskim1979/moavi-desk/releases/latest)(Windows · macOS · Android)는 RDP 를 자체 창으로 열고, 처음 접속에도 인증서 경고가 없으며, 접속 전에 쓸 장치(드라이브 · 프린터 · USB 등)를 고르고 창의 **장치** 메뉴에서 바꿉니다.
+전용 클라이언트 **MOAVI Desk** [v1.1.11](https://github.com/dskim1979/moavi-desk/releases/latest)(Windows · macOS · Android)는 RDP 를 자체 창으로 열고, 새 버전이 나오면 알려 주고 바로 설치하며, 처음 접속에도 인증서 경고가 없으며, 접속 전에 쓸 장치(드라이브 · 프린터 · USB 등)를 고르고 창의 **장치** 메뉴에서 바꿉니다.
 상단 탭은 **홈 · 내 자원 · 예약 · 데이터** 이고, 켜진 기능만 보입니다.
 
 | | |

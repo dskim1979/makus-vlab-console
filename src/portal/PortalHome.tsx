@@ -14,6 +14,7 @@ import { useI18n } from '../i18n';
 import type { MessageKey } from '../i18n/messages';
 import { DesktopCard, relativeTime } from './DesktopCard';
 import { ExternalDesktops } from './ExternalDesktops';
+import { ClientUpdateBar, useMyClient } from './ClientUpdateBar';
 import { certDone, GatewayCertDialog, loadGatewayCert, type GatewayCert } from './GatewayCert';
 import { MyPools } from './MyPools';
 import { WebIdePanel } from './WebIde';
@@ -57,6 +58,7 @@ export function PortalHome() {
   const [help, setHelp] = useState(false);
   const [client, setClient] = useState<ClientConfig | null>(null);
   useEffect(() => { let live = true; api.clientConfig().then((c) => { if (live) setClient(c); }); return () => { live = false; }; }, []);
+  const myClient = useMyClient();   // the client for this browser's OS: a newer one, its installer
   const [wgOn, setWgOn] = useState(false);
   useEffect(() => { let live = true; warpgateApi.myStatus().then((s) => { if (live) setWgOn(s.enabled); }).catch(() => {}); return () => { live = false; }; }, []);
   const [open, setOpen] = useState<{ title: string; wsPath: string; password: string; sessionId: string; clipboard: Clipboard } | null>(null);
@@ -186,6 +188,7 @@ export function PortalHome() {
       </section>
 
       <div className="ws-body">
+        <ClientUpdateBar c={myClient} />
         <div className="ws-bar">
           <div className="ws-tabs" role="tablist">
             {(['all', 'fav', 'on'] as const).map((k) => (
@@ -198,7 +201,7 @@ export function PortalHome() {
             <button type="button" className={`btn-ghost${help ? ' on' : ''}`} aria-expanded={help} onClick={() => setHelp((h) => !h)}>
               <Icon name="book" size={16} />{t('quick.help')}
             </button>
-            <PortalInstallButtons fallbackHref={client?.download_url || BRAND.clientDownload} version={client?.latest_version ?? undefined}
+            <PortalInstallButtons fallbackHref={myClient?.download?.url || client?.download_url || BRAND.clientDownload} version={myClient?.latest_version || client?.latest_version || undefined}
               label={t('quick.client')} title={t('quick.clientDesc')} />
             <div className="seg" role="group" aria-label={t('portal.viewGrid')}>
               <button type="button" className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'}
