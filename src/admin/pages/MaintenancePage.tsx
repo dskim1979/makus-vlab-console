@@ -67,6 +67,7 @@ function itemText(L: (k: string, e: string) => string, i: MaintItem) {
   const code = CODE_KO[i.code];
   const who = i.detail.replace(/^signed in: /, '').replace(/ - put off$/, '').replace(/ until the end of the window$/, '');
   const hm = i.busy_since ? new Date(i.busy_since).toTimeString().slice(0, 5) : '';
+  if (i.state === 'queued' && code && i.code !== 'BUSY') return L(`기다리는 중: ${code}`, `Waiting: ${i.detail}`);
   if (i.state === 'queued') return i.code === 'BUSY' ? L(`사용 중(${who}) · ${hm}부터 기다리는 중`, `In use (${who}) · waiting since ${hm}`) : '';
   if (i.state === 'skipped' && i.code === 'BUSY') return L(`사용 중이라 건너뜀(${who})`, `Skipped, in use (${who})`);
   return code ? L(code + (i.detail && !['BUSY', 'NOT_RUNNING', 'WINDOW_END', 'STOPPED', 'NOT_WINDOWS'].includes(i.code) ? `: ${i.detail}` : ''), `${i.code}: ${i.detail}`) : i.detail;
