@@ -42,7 +42,7 @@ export type MaintRun = {
 
 export type MaintItem = {
   id: string; seq: number; cluster_id: string; vmid: number; node: string; desktop_id: string; name: string;
-  state: ItemState; code: string; detail: string; deferrals: number; started_at: string; ended_at: string;
+  state: ItemState; code: string; detail: string; deferrals: number; busy_since: string; started_at: string; ended_at: string;
   reboot_required: boolean; rebooted: boolean;
   result: { found?: number; installed?: number; titles?: string[]; threats?: number; threat_names?: string[]; signature?: string; method?: string; error?: string };
 };
@@ -90,7 +90,7 @@ const jobs: MaintJob[] = [
 type MockRun = MaintRun & { items: MaintItem[]; ticks: number };
 const item = (run: string, i: number, v: typeof VMS[number], over: Partial<MaintItem>): MaintItem => ({
   id: `mitem_${run}_${i}`, seq: i, cluster_id: v.cluster_id, vmid: v.vmid, node: v.node, desktop_id: `desk_${v.vmid}`, name: v.name,
-  state: 'queued', code: '', detail: '', deferrals: 0, started_at: '', ended_at: '', reboot_required: false, rebooted: false, result: {}, ...over });
+  state: 'queued', code: '', detail: '', deferrals: 0, busy_since: '', started_at: '', ended_at: '', reboot_required: false, rebooted: false, result: {}, ...over });
 
 const runs: MockRun[] = [
   { id: 'mrun_old', job_id: 'mjob_1', job_name: '야간 Windows 업데이트', kind: 'update', scan_type: 'quick', trigger: 'schedule',
@@ -99,6 +99,7 @@ const runs: MockRun[] = [
     items: VMS.map((v, i) => item('old', i, v, i === 4
       ? { state: 'failed', code: 'FAILED', detail: '0x80240438 (update server unreachable)', started_at: ago(60 * 28), ended_at: ago(60 * 28 - 4), result: { error: '0x80240438' } }
       : i === 2 ? { state: 'skipped', code: 'NOT_RUNNING', detail: 'VM is not running', ended_at: ago(60 * 30) }
+      : i === 5 ? { state: 'skipped', code: 'BUSY', detail: 'signed in: bob until the end of the window', busy_since: ago(60 * 30), ended_at: ago(60 * 26) }
         : { state: 'done', code: 'OK', detail: `${2 + (i % 2)}/${2 + (i % 2)} installed`, started_at: ago(60 * 30 - i * 20), ended_at: ago(60 * 30 - i * 20 - 18),
           reboot_required: true, rebooted: true, result: { found: 2 + (i % 2), installed: 2 + (i % 2), method: 'com', titles: ['2026-11 Windows 11 누적 업데이트 (KB5046633)', 'Microsoft Defender 보안 인텔리전스 업데이트'] } })) },
   { id: 'mrun_now', job_id: 'mjob_2', job_name: '빠른 검사', kind: 'scan', scan_type: 'quick', trigger: 'manual', started_by: 'admin',
