@@ -771,6 +771,11 @@ export const mockAdminApi: AdminApi = {
     if (d.test_username) steps.push({ step: 'User search', status: 'ok', detail: `CN=${d.test_username},OU=Students,${d.ldap_base_dn ?? ''}` });
     return delay({ steps });
   },
+  install: () => delay({
+    hostname: 'vlab.lab.example', url: 'https://vlab.lab.example', crl_url: 'http://vlab.lab.example/pki/moavi-logon.crl',
+    ports: { https: 443, http: 80 }, warpgate: { on: true, http: 8888, rdp: 3389, ssh: 2222, vnc: 5900 },
+    directory: { on: true, realm: 'moavi.lan', domain: 'MOAVI', fqdn: 'dc1.moavi.lan', ip: '10.10.0.2' },
+  }),
   settings: () => delay({ ...platform, smtp_password: platform.smtp_password ? '********' : '' }),
   saveSettings: (v) => {
     const pw = v.smtp_password && v.smtp_password !== '********' ? v.smtp_password : platform.smtp_password;

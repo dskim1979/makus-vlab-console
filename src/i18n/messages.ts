@@ -926,6 +926,7 @@ export const messages = {
   'hub.branding': { ko: '화이트라벨', en: 'White label' },
   'hub.client': { ko: '클라이언트', en: 'Client' },
   'hub.updates': { ko: '업데이트', en: 'Updates' },
+  'hub.install': { ko: '설치 정보', en: 'Install' },
   'hub.tabs': { ko: '설정 종류', en: 'Settings' },
   'sum.aboutHint': { ko: '버전과 기반 기술은 오른쪽 위 사용자 메뉴의 "정보"에서 봅니다.', en: 'Versions and the base technology are under About in the user menu, top right.' },
   'common.edit': { ko: '편집', en: 'Edit' },

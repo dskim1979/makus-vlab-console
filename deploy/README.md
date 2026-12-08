@@ -26,15 +26,22 @@ git clone <makus-vlab-console 저장소> makus-vlab-console
 
 ```bash
 cd ~/vlab/makus-vlab-console/deploy
-echo "VLAB_HOSTNAME=vlab.lab.example" > .env      # 사용자가 접속할 이름
-docker compose up -d --build
+./install.sh                                       # 접속 주소 · 포트 · 내장 도메인을 묻고 .env 에 저장한 뒤 시작
 docker compose ps                                  # vlab-proxy·vlab-engine (+ VLAB_WARPGATE=1 이면 warpgate) running
 ```
+
+`install.sh` 는 다음을 묻는다. 정한 값은 콘솔 **운영 > 플랫폼 설정 > 설치 정보** 에서 본다(화면에서는 바꾸지 않는다).
+- **접속 주소**(`VLAB_HOSTNAME`), **HTTPS · HTTP 포트**: 다른 프로그램이 쓰는 포트면 다시 묻는다. 나중에 `install.sh` 를 다시 실행해 바꿀 수 있다.
+- **내장 도메인**(내장 디렉터리를 쓸 때): 도메인 이름 · 짧은 이름 · 데스크톱 망 주소. **도메인은 처음 시작할 때 만들어지고 그 뒤에는 바꿀 수 없다** —
+  확인할 때 도메인 이름을 한 번 더 입력해야 저장된다. 이미 만든 뒤에 다시 실행하면 묻지 않는다.
+  같은 이유로 HTTP 포트도 처음에 정한다(내장 도메인의 로그인 인증서에 들어가, 바꾸면 자동 로그인이 멈출 수 있다).
+
+`.env` 를 직접 써도 된다(`echo "VLAB_HOSTNAME=vlab.lab.example" > .env` 뒤 `docker compose up -d --build`). `install.sh` 는 묻는 값만 고치고 다른 줄은 그대로 둔다.
 
 브라우저로 `https://vlab.lab.example` 을 연다. 처음에는 자체 서명 인증서라 경고가 나온다 → 아래 "인증서 바꾸기".
 
 ### 포트 바꾸기
-기본 포트를 이미 다른 서비스가 쓰면 `.env` 에 바꿀 포트만 넣고 `docker compose up -d` 를 다시 한다. 접속 주소 · 게이트웨이 주소 · 인증서의 CRL 주소는 이 값을 따라간다.
+기본 포트를 이미 다른 서비스가 쓰면 `install.sh` 를 다시 실행하거나 `.env` 에 바꿀 포트만 넣고 `docker compose up -d` 를 다시 한다. 접속 주소 · 게이트웨이 주소 · 인증서의 CRL 주소는 이 값을 따라간다.
 
 | `.env` | 기본 | 쓰는 곳 |
 |---|---|---|

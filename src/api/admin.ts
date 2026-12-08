@@ -1,7 +1,7 @@
 // Admin console calls: /api/vlab/admin/* only (makus-vlab pegaprox/api/vlab.py).
 import { ApiError, isMock, request } from './client';
 import { mockAdminApi } from './mockAdmin';
-import type { Lab, LabInput, LabRun, LabSchedule, LabScheduleInput, Terminal, RightSizing, AlertChannel, AlertChannelInput, AlertRule, AlertRuleInput, AlertMute, ClusterAlerts, MuteInput, Infra, InfraRange, AdminDesktop, AssignableUser, AccelInventory, AdminLease, AuditPage, BackupJob, BackupStorage, Branding, BrandingSlot, PbsServer, VmBackup, PoolPolicy, PoolPolicyAnswer, AuditQuery, GpuApplyResult, GpuPolicy, VgpuProfile, PowerAction, ClusterNode, ClusterRrd, ClusterStorage, PlatformSettings, UsageReport, Directory, DirectoryTest, CloneResult, Cluster, Guest, NewCluster, Pool, PoolResetResult, PoolType, PoolUpdate, EndedSession, Notice, NoticeInput, SessionRow, Summary, Template, UserAccess } from './types';
+import type { Lab, LabInput, LabRun, LabSchedule, LabScheduleInput, Terminal, RightSizing, AlertChannel, AlertChannelInput, AlertRule, AlertRuleInput, AlertMute, ClusterAlerts, MuteInput, Infra, InfraRange, AdminDesktop, AssignableUser, AccelInventory, AdminLease, AuditPage, BackupJob, BackupStorage, Branding, BrandingSlot, PbsServer, VmBackup, PoolPolicy, PoolPolicyAnswer, AuditQuery, GpuApplyResult, GpuPolicy, VgpuProfile, PowerAction, ClusterNode, ClusterRrd, ClusterStorage, PlatformSettings, InstallInfo, UsageReport, Directory, DirectoryTest, CloneResult, Cluster, Guest, NewCluster, Pool, PoolResetResult, PoolType, PoolUpdate, EndedSession, Notice, NoticeInput, SessionRow, Summary, Template, UserAccess } from './types';
 
 // Calls that must succeed: a non-2xx answer throws with the engine's own message.
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -146,6 +146,7 @@ const realAdminApi = {
     return data ?? {};
   },
   settings: async () => (await call<{ settings: PlatformSettings }>('GET', '/api/vlab/admin/settings')).settings,
+  install: () => call<InstallInfo>('GET', '/api/vlab/admin/install'),
   saveSettings: async (v: Partial<PlatformSettings>) => { await call('PUT', '/api/vlab/admin/settings', v); },
   testSmtp: async (v: Partial<PlatformSettings> & { email: string }) => {
     await call('POST', '/api/vlab/admin/settings/smtp-test', v);

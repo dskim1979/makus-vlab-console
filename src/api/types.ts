@@ -467,3 +467,11 @@ export type WorkSettings = { sample_minutes: number; retention_days: number; hol
   reclaim: { enabled: boolean; idle_hours: number; threshold_pct: number; auto_return: boolean; auto_return_hours: number } };
 export type UseSummary = { measured_hours: number; idle_hours: number; off_hours: number; unmeasured_hours: number;
   util_avg: number | null; util_max: number | null };
+
+// 운영 > 플랫폼 설정 > 설치 정보 (GET /api/vlab/admin/install): set at install, shown only.
+export type InstallInfo = {
+  hostname: string; url: string; crl_url: string;
+  ports: { https: number; http: number };
+  warpgate: { on: boolean; http: number; rdp: number; ssh: number; vnc: number };
+  directory: { on: boolean; realm: string; domain: string; fqdn: string; ip: string };
+};
