@@ -149,7 +149,8 @@ export function joinCodeText(code: string, L: (ko: string, en: string) => string
     NO_DNS: ['DNS 에서 DC 를 못 찾음', 'No DC in DNS'], JOIN_FAILED: ['가입 실패', 'Join failed'], NO_TOOLS: ['realmd · sssd 없음', 'No realmd / sssd'],
     RENAME_FAILED: ['이름 바꾸기 실패', 'Rename failed'], AGENT_ERROR: ['에이전트 오류', 'Agent error'], AGENT_EXEC_DISABLED: ['게스트 에이전트가 명령 실행을 막음', 'Guest agent blocks guest-exec'], PENDING: ['게스트에서 진행 중', 'Still running'],
     NOT_JOINED: ['가입 안 됨', 'Not joined'], QUEUED: ['조인 대기', 'Queued'], GAVE_UP: ['자동 조인 중단', 'Auto join stopped'],
-    NOT_SYSPREPPED: ['sysprep 안 된 복제본', 'Clone not sysprepped'], NO_SERVICE_ACCOUNT: ['서비스 계정 없음', 'No service account'], UNREACHABLE: ['DC 에 연결 안 됨', 'DC unreachable'],
+    NOT_SYSPREPPED: ['sysprep 안 된 복제본', 'Clone not sysprepped'],
+    NAME_TAKEN: ['같은 이름의 컴퓨터가 이미 있음', 'Computer name in use'], TRUST_BROKEN: ['도메인 신뢰 깨짐 · 탈퇴 후 다시 가입', 'Domain trust broken · leave and rejoin'], NO_SERVICE_ACCOUNT: ['서비스 계정 없음', 'No service account'], UNREACHABLE: ['DC 에 연결 안 됨', 'DC unreachable'],
   };
   const v = m[code];
   return v ? L(v[0], v[1]) : code;

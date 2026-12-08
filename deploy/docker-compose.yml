@@ -42,6 +42,7 @@ services:
       VLAB_FEATURES: ${VLAB_FEATURES:-}                     # optional: fpga,gpuai
       VLAB_HOSTNAME: ${VLAB_HOSTNAME:-vlab.local}           # the gateway's address as shown in the console
       VLAB_HTTPS_PORT: ${VLAB_HTTPS_PORT:-443}
+      VLAB_HTTP_PORT: ${VLAB_HTTP_PORT:-80}                 # the CRL address of desktop sign-in certificates uses it
       VLAB_PUBLIC_URL: ${VLAB_PUBLIC_URL:-}                 # the console address desktops reach (portal 파일 fast path, SSO); empty = https://VLAB_HOSTNAME[:VLAB_HTTPS_PORT]
       # 보안 게이트웨이 첫 기동 자동 연결(VLAB_WARPGATE=1): 엔진이 관리자 비밀번호로 API 토큰을 만들어 봉인 저장한다.
       # 설정이 이미 있으면 건드리지 않는다. 주소·포트는 사용자에게 보이는 값(Warpgate가 게시한 호스트 포트)이다.
@@ -61,7 +62,7 @@ services:
       VLAB_DIRECTORY_HOSTNAME: ${VLAB_DIRECTORY_HOSTNAME:-dc1}
       VLAB_DIRECTORY_IP: ${VLAB_DIRECTORY_IP:-}             # the desktops' DNS server after a join
       VLAB_DIRECTORY_FILES: /etc/vlab/directory
-      # 데스크톱 인증서 로그인: 인증서의 CRL 주소(데스크톱이 http 로 닿는 곳). 비우면 http://<VLAB_PUBLIC_URL 또는 VLAB_HOSTNAME 의 호스트>/pki/moavi-logon.crl
+      # 데스크톱 인증서 로그인: 인증서의 CRL 주소(데스크톱이 http 로 닿는 곳). 비우면 http://<VLAB_PUBLIC_URL 또는 VLAB_HOSTNAME 의 호스트>[:VLAB_HTTP_PORT]/pki/moavi-logon.crl
       VLAB_LOGON_CRL_URL: ${VLAB_LOGON_CRL_URL:-}
       # 보안 게이트웨이 · 장치 연결 방식(VLAB_RDPGW=1): 풀 정책 '장치 연결'인 풀의 .rdp 가 rdpgw 를 거친다.
       # 엔진이 1회용 토큰(5분, 그 데스크톱·그 PC 주소만)을 VLAB_RDPGW_KEY 로 서명한다 - rdpgw 와 같은 값.
@@ -170,6 +171,7 @@ services:
       VLAB_LOGON_CRL_URL: ${VLAB_LOGON_CRL_URL:-}
       VLAB_PUBLIC_URL: ${VLAB_PUBLIC_URL:-}
       VLAB_HOSTNAME: ${VLAB_HOSTNAME:-vlab.local}
+      VLAB_HTTP_PORT: ${VLAB_HTTP_PORT:-80}
       TZ: ${TZ:-Asia/Seoul}
     volumes:
       - vlab-directory:/var/lib/samba       # the domain database - back this up with vlab-config

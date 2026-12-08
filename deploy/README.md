@@ -193,7 +193,8 @@ docker compose logs -f vlab-directory     # "starting samba (primary)" 가 나�
 DC 가 시작할 때마다 로그인 CA · KDC 인증서 · PKINIT 설정을 확인하고 없으면 만든다(`/var/lib/samba/pki`). CA 는 AD 의
 `CN=NTAuthCertificates` 에도 올린다 — 도메인 PC 는 그룹 정책으로 이 목록을 받아 오고, 여기 없는 CA 의 인증서로는 로그인하지 않는다.
 엔진은 같은 CA 를 처음 한 번 가져와 사용자 인증서를 서명하고 CRL 을 만든다. 데스크톱이 **http(80)** 로 CRL 에 닿아야 한다:
-`http://<VLAB_PUBLIC_URL 또는 VLAB_HOSTNAME 의 호스트>/pki/moavi-logon.crl` (다른 주소면 `.env` 의 `VLAB_LOGON_CRL_URL`).
+`http://<VLAB_PUBLIC_URL 또는 VLAB_HOSTNAME 의 호스트>[:VLAB_HTTP_PORT]/pki/moavi-logon.crl` (다른 주소면 `.env` 의 `VLAB_LOGON_CRL_URL`).
+CA 키는 엔진이 가져갈 때까지만 `vlab-directory-out` 에 두고, 가져가면 DC 가 지운다.
 KDC 인증서는 2년이고 끝나기 전에 스스로 바꾼다. 자체 CA 를 쓰려면 처음 켜기 전에 `ca.pem` + `ca.key` 를 그 폴더에 둔다.
 두 번째 DC 는 첫 DC 의 `ca.pem` · `ca.key` 를 복사해 두면 자기 KDC 인증서를 만든다. 끄기: `VLAB_DIRECTORY_PKINIT=0`.
 

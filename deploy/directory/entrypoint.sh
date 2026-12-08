@@ -4,7 +4,8 @@
 # /vlab (the vlab-directory-out volume, read-only in the engine) gets what the engine needs:
 #   engine-bind   the password of the engine's service account vlab-svc (primary only)
 #   ca.pem        the DC's own TLS CA, so the engine checks the LDAPS certificate
-#   pki/ca.pem ca.key  the certificate sign-in CA (primary only; see setup_pki)
+#   pki/ca.pem    the certificate sign-in CA (primary only; see setup_pki); pki/ca.key only until
+#                 the engine has taken the CA in
 #
 # Layout the engine relies on (pegaprox/vlab/directory.py):
 #   OU=MOAVI,<base>                     vlab-svc has full control here and nowhere else
@@ -134,7 +135,53 @@ crl_url() {   # the same address the engine puts in users' certificates (logon_c
     [ -n "$h" ] || h=${VLAB_HOSTNAME:-}
     [ -n "$h" ] || return 0
     case "$h" in *:*) case "$h" in \[*) ;; *) h="[$h]" ;; esac ;; esac
-    printf 'http://%s/pki/moavi-logon.crl' "$h"
+    p=${VLAB_HTTP_PORT:-80}   # the console's http port as published on the host
+    case "$p" in ''|80) p='' ;; *[!0-9]*) p='' ;; *) p=":$p" ;; esac
+    printf 'http://%s%s/pki/moavi-logon.crl' "$h" "$p"
+}
+
+engine_ca() {   # is the sign-in CA in the engine yet? same | none | other | away
+    python3 - "$PKI/ca.pem" "${VLAB_ENGINE_URL:-http://vlab-engine:5000}/api/vlab/pki/moavi-logon-ca.cer" <<'PY'
+import ssl
+import sys
+import urllib.error
+import urllib.request
+
+with open(sys.argv[1]) as f:
+    der = ssl.PEM_cert_to_DER_cert(f.read())
+try:
+    with urllib.request.urlopen(sys.argv[2], timeout=10) as r:
+        got = r.read()
+except urllib.error.HTTPError as e:
+    print('none' if e.code == 404 else 'away')
+    sys.exit(0)
+except Exception:
+    print('away')
+    sys.exit(0)
+print('same' if got == der else 'other')
+PY
+}
+
+share_ca_key() {   # the CA key goes to the engine once: shown in /vlab/pki only while the engine has no CA
+    said=''
+    while :; do
+        s=$(engine_ca 2>/dev/null || echo away)
+        case "$s" in
+            none)
+                if [ ! -s "$OUT/pki/ca.key" ]; then
+                    # the engine runs as its own user: readable by all, in a volume only the engine mounts
+                    cp "$PKI/ca.key" "$OUT/pki/ca.key.new" && chmod 644 "$OUT/pki/ca.key.new" \
+                        && mv "$OUT/pki/ca.key.new" "$OUT/pki/ca.key" && log "sign-in CA key shown to the engine until it takes it in"
+                fi ;;
+            same)
+                [ ! -e "$OUT/pki/ca.key" ] || { rm -f "$OUT/pki/ca.key"; log "the engine has the sign-in CA: its key removed from /vlab/pki"; } ;;
+            other)
+                rm -f "$OUT/pki/ca.key"
+                [ "$said" = other ] || log "the engine has another sign-in CA than this DC: certificate sign-in fails until they are the same" ;;
+        esac
+        said=$s
+        sleep 60
+    done
 }
 
 pki_conf() {   # openssl's sections for the CA and the KDC certificate
@@ -284,11 +331,14 @@ setup_pki() {
     if [ "$ROLE" = primary ]; then
         r=$(publish_ntauth 2>&1) && log "sign-in CA in AD's NTAuth store: $r" \
             || log "could not put the sign-in CA in AD (CN=NTAuthCertificates): $(printf %s "$r" | tail -n 1)"
-        # for the engine (read once when it has no CA; the volume is only mounted in the engine)
+        # for the engine: the certificate always (it compares it with its own), the key only until the
+        # engine has taken it in (share_ca_key asks the engine every minute)
+        mkdir -p "$OUT/pki" && chmod 755 "$OUT/pki"
+        cp "$PKI/ca.pem" "$OUT/pki/ca.pem.new" && chmod 644 "$OUT/pki/ca.pem.new" && mv "$OUT/pki/ca.pem.new" "$OUT/pki/ca.pem"
         if [ -s "$PKI/ca.key" ]; then
-            mkdir -p "$OUT/pki" && chmod 755 "$OUT/pki"
-            cp "$PKI/ca.pem" "$OUT/pki/ca.pem.new" && chmod 644 "$OUT/pki/ca.pem.new" && mv "$OUT/pki/ca.pem.new" "$OUT/pki/ca.pem"
-            cp "$PKI/ca.key" "$OUT/pki/ca.key.new" && chmod 644 "$OUT/pki/ca.key.new" && mv "$OUT/pki/ca.key.new" "$OUT/pki/ca.key"
+            share_ca_key &
+        else
+            rm -f "$OUT/pki/ca.key"
         fi
     fi
     log "certificate sign-in (PKINIT) on"
