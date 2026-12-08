@@ -5,6 +5,7 @@ import { buildApi } from '../../api/build';
 import type { Iso, Network } from '../../api/build';
 import { desktplApi } from '../../api/desktpl';
 import type { DeskBuild, DeskBuildInput, DeskBuildStarted, DeskDesktop, DeskPreset } from '../../api/desktpl';
+import type { Guest } from '../../api/types';
 import type { Cluster, ClusterStorage } from '../../api/types';
 import { isMock } from '../../api/client';
 import { Dialog } from '../../components/Dialog';
@@ -40,6 +41,7 @@ function DesktopTemplates({ cluster }: { cluster: Cluster }) {
   const features = useFeatures();
   const data = useLoad(desktplApi.list);
   const [making, setMaking] = useState<DeskPreset | null>(null);
+  const [generalizing, setGeneralizing] = useState(false);
   const [started, setStarted] = useState<DeskBuildStarted | null>(null);
   const [logOf, setLogOf] = useState<string | null>(null);
   // the VM's screen while it builds (a long install looks stuck at one percentage)
@@ -81,6 +83,13 @@ function DesktopTemplates({ cluster }: { cluster: Cluster }) {
                   <span><button type="button" className="btn primary small-btn" onClick={() => setMaking(p)}><Icon name="plus" size={14} />{L('만들기', 'Build')}</button></span>
                 </div>
               ))}
+              <div className="profile-card desktpl-card">
+                <span className="os-pick"><OsLogo os="windows" size={28} /><span className="strong">{L('있는 VM으로', 'From a VM')}</span></span>
+                <span className="muted small">{L('직접 설치한 Windows VM을 복사해 sysprep하고 템플릿으로 만듭니다. 원래 VM은 그대로입니다.',
+                  'Copies a Windows VM you set up, runs sysprep and makes it a template. The VM itself stays as it is.')}</span>
+                <span className="desktpl-meta muted small">{L('BitLocker 해제 · 도메인 탈퇴 · 네트워크 끊고 진행', 'BitLocker off · leaves the domain · network cut')}</span>
+                <span><button type="button" className="btn primary small-btn" onClick={() => setGeneralizing(true)}><Icon name="plus" size={14} />{L('VM 고르기', 'Pick a VM')}</button></span>
+              </div>
             </div>
             <section className="panel">
               <div className="panel-head"><h3 className="panel-title">{L('만든 기록', 'Builds')}</h3>
@@ -91,7 +100,8 @@ function DesktopTemplates({ cluster }: { cluster: Cluster }) {
                   <tbody>{builds.map((b) => (
                     <tr key={b.id}>
                       <td className="strong">{b.name}</td>
-                      <td>{L(d.presets.find((p) => p.id === b.preset)?.name ?? b.preset, d.presets.find((p) => p.id === b.preset)?.name_en ?? b.preset)}
+                      <td>{b.preset === 'generalize' ? L(`일반화 · VMID ${String(b.options.source_vmid ?? '-')}`, `Generalised · VMID ${String(b.options.source_vmid ?? '-')}`)
+                        : L(d.presets.find((p) => p.id === b.preset)?.name ?? b.preset, d.presets.find((p) => p.id === b.preset)?.name_en ?? b.preset)}
                         {typeof b.options.os === 'string' && <span className="muted small"> · {d.presets.flatMap((p) => p.os_options).find((o) => o.id === b.options.os)?.name ?? String(b.options.os)}</span>}</td>
                       <td className="nowrap">{b.node} · {b.vmid || '-'}</td>
                       <td><BuildState b={b} /></td>
@@ -115,6 +125,8 @@ function DesktopTemplates({ cluster }: { cluster: Cluster }) {
             </section>
             {making && <BuildDialog cluster={cluster} preset={making} onClose={() => setMaking(null)}
               onStarted={(s) => { setMaking(null); data.reload(); if (s.admin_password) setStarted(s); }} />}
+            {generalizing && <GeneralizeDialog cluster={cluster} onClose={() => setGeneralizing(false)}
+              onStarted={() => { setGeneralizing(false); data.reload(); }} />}
             {started && <PasswordDialog started={started} onClose={() => setStarted(null)} />}
             {logOf && <LogDialog id={logOf} onClose={() => setLogOf(null)} />}
             {screenErr && <div className="alert error small" role="alert">{screenErr}</div>}
@@ -144,6 +156,71 @@ function BuildState({ b }: { b: DeskBuild }) {
       {b.status === 'running' && b.step && <span className="muted small">{b.step}</span>}
       {(b.status === 'failed' || b.status === 'interrupted') && <span className="muted small" title={b.error}>{b.error || L('엔진이 다시 시작되어 끊겼습니다', 'The engine restarted')}</span>}
     </span>
+  );
+}
+
+function GeneralizeDialog({ cluster, onClose, onStarted }: { cluster: Cluster; onClose: () => void; onStarted: () => void }) {
+  const L = useL();
+  const cid = cluster.id;
+  const guests = useLoad(useCallback(() => adminApi.guests(cid), [cid]), [cid]);
+  const storage = useLoad(useCallback(() => adminApi.storage(cid), [cid]), [cid]);
+  const [vmid, setVmid] = useState(0);
+  const [name, setName] = useState('');
+  const [disk, setDisk] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // only a stopped VM is copied (a running Windows would be copied mid-write)
+  const all = (guests.state === 'ok' ? guests.data : []).filter((g: Guest) => g.type === 'qemu');
+  const vms = all.filter((g) => g.status === 'stopped');
+  const vm = vms.find((g) => g.vmid === vmid);
+  const disks = (storage.state === 'ok' ? storage.data : [])
+    .filter((s) => s.content.includes('images') && (!vm || s.nodes.includes(vm.node)) && s.status !== 'unknown')
+    .filter((s, i, all) => all.findIndex((x) => x.storage === s.storage) === i);
+  const tplName = name || (vm ? `${vm.name}-tpl`.slice(0, 63) : '');
+
+  async function submit() {
+    setError(null);
+    if (!vm) { setError(L('VM을 고르세요.', 'Pick a VM.')); return; }
+    setBusy(true);
+    try {
+      await desktplApi.generalize(cid, vm.vmid, { name: tplName, ...(disk ? { storage: disk } : {}) });
+      onStarted();
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  }
+
+  return (
+    <Dialog open wide title={L('있는 VM으로 템플릿 만들기', 'Template from a VM')} onClose={onClose} onSubmit={submit}
+      submitLabel={L('시작', 'Start')} busy={busy || !vm} error={error}>
+      <p className="muted small">{L('VM을 통째로 복사한 뒤, 복사본만 네트워크를 끊고 BitLocker 해제 · 도메인 탈퇴 · sysprep을 거쳐 템플릿으로 바꿉니다.',
+        'The VM is copied whole; only the copy, its network cut, goes through BitLocker off, leaving the domain and sysprep, then becomes a template.')}</p>
+      <div className="form-row form-row-even">
+        <label><span>{L('Windows VM', 'Windows VM')}</span>
+          <select value={vmid || ''} onChange={(e) => { setVmid(Number(e.target.value)); setName(''); }}>
+            <option value="">{guests.state === 'loading' ? L('불러오는 중…', 'Loading…') : L('고르세요', 'Pick one')}</option>
+            {vms.map((g) => <option key={g.vmid} value={g.vmid}>{g.vmid} · {g.name}{g.desktop_id ? L(' (데스크톱)', ' (desktop)') : ''}</option>)}
+          </select>
+          {guests.state === 'ok' && all.length > vms.length && <span className="muted small">{L(`켜진 VM ${all.length - vms.length}대는 목록에 없습니다. 끄면 고를 수 있습니다.`, `${all.length - vms.length} running VMs are not listed: shut one down to pick it.`)}</span>}
+        </label>
+        <label><span>{L('템플릿 이름', 'Template name')}</span>
+          <input value={tplName} maxLength={63} onChange={(e) => setName(e.target.value.trim())} /></label>
+      </div>
+      <div className="form-row form-row-even">
+        <label><span>{L('복사본 디스크 스토리지', 'Storage for the copy')}</span>
+          <select value={disk} onChange={(e) => setDisk(e.target.value)}>
+            <option value="">{L('원래 VM과 같은 곳', 'Same as the VM')}</option>
+            {disks.map((s) => <option key={s.storage} value={s.storage}>{s.storage} · {bytes(Math.max(0, s.total - s.used))} {L('남음', 'free')}</option>)}
+          </select></label>
+      </div>
+      <details className="muted small">
+        <summary>{L('사용 방법', 'How it works')}</summary>
+        <ul>
+          <li>{L('꺼진 Windows VM만 고를 수 있습니다. VM 안에 QEMU 게스트 에이전트가 설치돼 있어야 합니다.', 'Only a stopped Windows VM. The QEMU guest agent must be installed in it.')}</li>
+          <li>{L('복사본에서 도메인 사용자 프로필은 지웁니다. VM의 로컬 계정은 남습니다.', 'Domain user profiles are removed from the copy. Local accounts of the VM stay.')}</li>
+          <li>{L('통과 장치(GPU · USB)는 진행 중에만 빼 두고 템플릿에 다시 넣습니다.', 'Passed-through devices (GPU, USB) are taken off while it runs and put back in the template.')}</li>
+          <li>{L('실패하면 이유를 기록에 남기고, 복사본은 확인할 수 있게 둡니다.', 'On failure the reason is logged and the copy is kept for a look.')}</li>
+        </ul>
+      </details>
+    </Dialog>
   );
 }
 

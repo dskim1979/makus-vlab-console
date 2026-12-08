@@ -28,6 +28,8 @@ export type DeskBuildInput = {
   vendor_dir?: string; accept_eula?: boolean; iso_storage?: string;   // iso_storage: where the cloud-init CD of a Linux build goes
 };
 export type DeskBuildStarted = { build: DeskBuild; admin_password?: string; admin_user?: string };
+// 일반화해서 템플릿으로: a Windows VM set up by hand -> a full copy, sysprep, template (the VM itself stays as it is)
+export type GeneralizeInput = { name?: string; storage?: string };
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const { status, data } = await request<T & { error?: string; code?: string }>(method, path, body);
@@ -45,6 +47,7 @@ type DeskApi = {
   build: (cid: string, preset: DeskPresetId, b: DeskBuildInput) => Promise<DeskBuildStarted>;
   get: (id: string) => Promise<DeskBuild>;
   cancel: (id: string) => Promise<DeskBuild>;
+  generalize: (cid: string, vmid: number, g: GeneralizeInput) => Promise<DeskBuild>;
 };
 
 const realApi: DeskApi = {
@@ -52,6 +55,7 @@ const realApi: DeskApi = {
   build: (cid, preset, b) => call('POST', `/api/vlab/admin/clusters/${enc(cid)}/desktop-templates/${enc(preset)}/build`, b),
   get: async (id) => (await call<{ build: DeskBuild }>('GET', `${A}/builds/${enc(id)}`)).build,
   cancel: async (id) => (await call<{ build: DeskBuild }>('POST', `${A}/builds/${enc(id)}/cancel`)).build,
+  generalize: async (cid, vmid, g) => (await call<{ build: DeskBuild }>('POST', `/api/vlab/admin/clusters/${enc(cid)}/vms/${vmid}/generalize`, g)).build,
 };
 
 // --- mock: the same catalog as the engine, and a build that walks through its stages ------------
@@ -97,7 +101,7 @@ function tick(b: DeskBuild) {
   b.log = STAGES.slice(0, i + 1).map((s, k) => `[mock +${k * 3}s] ${s}`).join('\n') + '\n';
   if (i === STAGES.length - 1) {
     b.status = 'completed'; b.finished_at = new Date().toISOString();
-    b.result = b.preset === 'office' ? { template_vmid: b.vmid } : { golden_id: 'gold_mock', vmid: b.vmid };
+    b.result = b.preset === 'office' || b.preset === 'generalize' ? { template_vmid: b.vmid } : { golden_id: 'gold_mock', vmid: b.vmid };
   }
   return b;
 }
@@ -117,6 +121,15 @@ const mockApi: DeskApi = {
   },
   get: async (id) => ({ ...tick(builds.find((b) => b.id === id)!) }),
   cancel: async (id) => { const b = builds.find((x) => x.id === id)!; b.status = 'cancelled'; b.finished_at = new Date().toISOString(); return { ...b }; },
+  generalize: async (cid, vmid, g) => {
+    if (builds.some((b) => b.preset === 'generalize' && b.status === 'running' && b.options.source_vmid === vmid)) throw new ApiError(409, 'This VM is being generalised already');
+    const id = `dtb_${Math.random().toString(16).slice(2, 14)}`;
+    const now = new Date().toISOString();
+    const row: DeskBuild = { id, cluster_id: cid, node: 'pve1', preset: 'generalize', name: g.name || `vm-${vmid}-tpl`, vmid: 9200 + builds.length, status: 'running',
+      step: 'copy', progress: 5, error: '', created_by: 'root', created_at: now, updated_at: now, finished_at: null, result: {}, options: { source_vmid: vmid, storage: g.storage ?? '' } };
+    builds.unshift(row); started.set(id, Date.now());
+    return { ...row };
+  },
 };
 
 export const desktplApi: DeskApi = isMock ? mockApi : realApi;

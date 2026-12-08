@@ -43,7 +43,7 @@ async function load(): Promise<Inv> {
   ]);
   const sealOf = (match: (b: DeskBuild) => boolean): Row['seal'] => {
     const b = builds.find((x) => x.status === 'completed' && match(x));
-    return !b ? '' : b.preset === 'office' ? 'sysprep' : 'cloud-init';
+    return !b ? '' : b.preset === 'office' || b.preset === 'generalize' ? 'sysprep' : 'cloud-init';
   };
   const cname = (id: string) => clusters.find((c) => c.id === id)?.name ?? id;
   const rows: Row[] = golden.map((g) => {
