@@ -189,6 +189,15 @@ docker compose logs -f vlab-directory     # "starting samba (primary)" 가 나�
 - 가입 계정 `vlab-join` 의 비밀번호는 엔진이 만들어 DC 에 넣고 엔진 DB 에 봉인한다. 게스트에는 에이전트의 표준 입력으로만 간다.
   **내장 디렉터리 > 디렉터리 구조 · 가입 계정 > 비밀번호 새로 정하기** 로 언제든 바꾼다.
 
+### 인증서 로그인 (포털에서 바로 데스크톱으로)
+DC 가 시작할 때마다 로그인 CA · KDC 인증서 · PKINIT 설정을 확인하고 없으면 만든다(`/var/lib/samba/pki`). CA 는 AD 의
+`CN=NTAuthCertificates` 에도 올린다 — 도메인 PC 는 그룹 정책으로 이 목록을 받아 오고, 여기 없는 CA 의 인증서로는 로그인하지 않는다.
+엔진은 같은 CA 를 처음 한 번 가져와 사용자 인증서를 서명하고 CRL 을 만든다. 데스크톱이 **http(80)** 로 CRL 에 닿아야 한다:
+`http://<VLAB_PUBLIC_URL 또는 VLAB_HOSTNAME 의 호스트>[:VLAB_HTTP_PORT]/pki/moavi-logon.crl` (다른 주소면 `.env` 의 `VLAB_LOGON_CRL_URL`).
+CA 키는 엔진이 가져갈 때까지만 `vlab-directory-out` 에 두고, 가져가면 DC 가 지운다.
+KDC 인증서는 2년이고 끝나기 전에 스스로 바꾼다. 자체 CA 를 쓰려면 처음 켜기 전에 `ca.pem` + `ca.key` 를 그 폴더에 둔다.
+두 번째 DC 는 첫 DC 의 `ca.pem` · `ca.key` 를 복사해 두면 자기 KDC 인증서를 만든다. 끄기: `VLAB_DIRECTORY_PKINIT=0`.
+
 ### 관리자 비밀번호
 도메인 `Administrator` 비밀번호는 `.env` 의 `VLAB_DIRECTORY_ADMIN_PASSWORD` 이거나(넣었으면), 처음 만들 때 볼륨에 둔 값이다:
 ```bash
@@ -289,6 +298,7 @@ docker run --rm -v vlab_vlab-config:/data -v "$PWD":/backup alpine \
 | 웹 IDE "설치돼 있지 않음" | 템플릿에 jupyter(VS Code 는 code-server 도)가 없음 — 위 "템플릿 준비" |
 | 내장 디렉터리 컨테이너가 계속 재시작 | `docker compose logs vlab-directory` — `VLAB_DIRECTORY_IP` 가 비었거나, 이름 형식(NetBIOS 15자) 이 틀림. 53 번을 이미 쓰는 서비스(dnsmasq 등)가 그 주소에 있는지 |
 | 포털 로그인은 되는데 데스크톱 로그인이 안 됨 | 데스크톱이 도메인에 가입했는지(풀 > 도메인 가입), Windows 는 가입 뒤 재시작했는지, 데스크톱의 DNS 가 DC 인지 |
+| 포털 '바로 로그인' 뒤 "사용자 이름 또는 암호가 올바르지 않습니다" | `docker compose logs vlab-directory` 의 `certificate sign-in`·`NTAuth` 줄, 데스크톱 → `http://<콘솔>/pki/moavi-logon.crl` 이 열리는지, 데스크톱 시계가 DC 와 맞는지 |
 | 도메인 가입이 NO_DNS | 데스크톱이 DC 를 DNS 로 쓰지 않음 — DHCP 의 DNS 를 DC 로, 또는 내장 디렉터리 설정의 "가입할 때 DNS 를 DC 로" |
 | 클러스터 연결 실패 | 엔진 컨테이너에서 노드 8006 접속, 사용자/비밀번호, 인증서 확인 옵션 |
 
