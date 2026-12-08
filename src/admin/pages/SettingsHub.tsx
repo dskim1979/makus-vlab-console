@@ -13,6 +13,7 @@ import { FeaturesPage } from './FeaturesPage';
 import { WarpgatePage } from './WarpgatePage';
 import { McpPage } from './McpPage';
 import { UpdatesPage } from './UpdatesPage';
+import { InstallInfoPage } from './InstallInfoPage';
 import { useFeatures } from '../../features';
 
 // 운영 > 플랫폼 설정: everything that sets how the platform behaves, in one place -
@@ -21,17 +22,17 @@ import { useFeatures } from '../../features';
 // 서버 이중화 (MOAVI Desk's own active and standby servers) and 지원 (the support bundle for a period),
 // 계정 · 약관 (account expiry, the address in mails, terms of use and privacy with the consents),
 // MCP 연동 (AI clients that manage VMs: tokens and client setup), 업데이트 (server and client releases,
-// the users' client versions, the minimum client version).
+// the users' client versions, the minimum client version), 설치 정보 (address, ports, bundled domain: shown only).
 const TABS: { id: string; key: MessageKey }[] = [
   { id: 'general', key: 'hub.general' }, { id: 'features', key: 'hub.features' }, { id: 'accounts', key: 'hub.accounts' }, { id: 'directory', key: 'hub.directory' }, { id: 'branding', key: 'hub.branding' }, { id: 'client', key: 'hub.client' },
   { id: 'warpgate', key: 'hub.warpgate' }, { id: 'mcp', key: 'hub.mcp' },
   { id: 'notices', key: 'hub.notices' }, { id: 'pair', key: 'hub.pair' }, { id: 'support', key: 'hub.support' },
-  { id: 'updates', key: 'hub.updates' },
+  { id: 'updates', key: 'hub.updates' }, { id: 'install', key: 'hub.install' },
 ];
 
 // one list of categories on the left (Azure / Citrix settings style) instead of a row of tabs
 const GROUPS: { label: { ko: string; en: string }; ids: string[] }[] = [
-  { label: { ko: '플랫폼', en: 'Platform' }, ids: ['general', 'features', 'updates', 'pair', 'support'] },
+  { label: { ko: '플랫폼', en: 'Platform' }, ids: ['general', 'features', 'install', 'updates', 'pair', 'support'] },
   { label: { ko: '계정 · 로그인', en: 'Accounts and sign-in' }, ids: ['accounts', 'directory'] },
   { label: { ko: '화면 · 접속', en: 'Look and access' }, ids: ['branding', 'notices', 'client', 'warpgate'] },
   { label: { ko: '연동', en: 'Integrations' }, ids: ['mcp'] },
@@ -77,6 +78,7 @@ export function SettingsHub({ tab }: { tab?: string }) {
       {id === 'pair' && <ServerPairPage />}
       {id === 'support' && <SupportPage />}
       {id === 'updates' && <UpdatesPage />}
+      {id === 'install' && <InstallInfoPage />}
       </div>
     </div>
   );
