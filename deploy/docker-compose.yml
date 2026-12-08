@@ -86,6 +86,7 @@ services:
     depends_on: [vlab-engine]
     environment:
       VLAB_HOSTNAME: ${VLAB_HOSTNAME:-vlab.local}   # name for the self-signed certificate
+      VLAB_HTTPS_PORT: ${VLAB_HTTPS_PORT:-443}      # the http -> https redirect goes to this port
       TZ: ${TZ:-Asia/Seoul}
     ports:
       - "${VLAB_HTTPS_PORT:-443}:443"

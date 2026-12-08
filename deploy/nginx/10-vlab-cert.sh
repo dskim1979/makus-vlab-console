@@ -17,3 +17,11 @@ if [ ! -s "$CRT" ] || [ ! -s "$KEY" ]; then
     -keyout "$KEY" -out "$CRT" >/dev/null 2>&1
   chmod 600 "$KEY"
 fi
+
+# https on another port than 443 (VLAB_HTTPS_PORT in .env): the redirect from http goes there
+P="${VLAB_HTTPS_PORT:-443}"
+case "$P" in
+  ''|*[!0-9]*|443) ;;
+  *) sed -i "s|return 301 https://\$host\$request_uri;|return 301 https://\$host:${P}\$request_uri;|" /etc/nginx/conf.d/default.conf
+     echo "vlab: http redirects to https port ${P}" ;;
+esac

@@ -33,6 +33,16 @@ docker compose ps                                  # vlab-proxy·vlab-engine (+ 
 
 브라우저로 `https://vlab.lab.example` 을 연다. 처음에는 자체 서명 인증서라 경고가 나온다 → 아래 "인증서 바꾸기".
 
+### 포트 바꾸기
+기본 포트를 이미 다른 서비스가 쓰면 `.env` 에 바꿀 포트만 넣고 `docker compose up -d` 를 다시 한다. 접속 주소 · 게이트웨이 주소 · 인증서의 CRL 주소는 이 값을 따라간다.
+
+| `.env` | 기본 | 쓰는 곳 |
+|---|---|---|
+| `VLAB_HTTPS_PORT` | 443 | 콘솔 · 포털 · 장치 연결(rdpgw). 바꾸면 `https://<주소>:<포트>` 로 연다 |
+| `VLAB_HTTP_PORT` | 80 | https 로 넘기기, 데스크톱 로그인 인증서의 CRL. 데스크톱 망에서 닿아야 한다 |
+| `VLAB_WARPGATE_HTTP_PORT` | 8888 | Warpgate 관리자 화면 · 브라우저 RDP/SSH |
+| `VLAB_WARPGATE_RDP_PORT` · `_SSH_PORT` · `_VNC_PORT` | 3389 · 2222 · 5900 | Warpgate 로 여는 RDP · SSH · VNC |
+
 ## 첫 설정
 > **첫 설정을 마칠 때까지 443 을 다른 사람에게 열지 않는다.** 관리자가 아직 없는 동안에는 먼저 접속한 사람이 관리자를 만든다.
 > (방화벽으로 관리자 PC 만 허용하거나, 서버에서 `ssh -L 8443:localhost:443` 로 터널을 열어 `https://localhost:8443` 으로 설정)
