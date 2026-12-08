@@ -195,7 +195,7 @@ DC 가 시작할 때마다 로그인 CA · KDC 인증서 · PKINIT 설정을 확
 엔진은 같은 CA 를 처음 한 번 가져와 사용자 인증서를 서명하고 CRL 을 만든다. 데스크톱이 **http(80)** 로 CRL 에 닿아야 한다:
 `http://<VLAB_PUBLIC_URL 또는 VLAB_HOSTNAME 의 호스트>[:VLAB_HTTP_PORT]/pki/moavi-logon.crl` (다른 주소면 `.env` 의 `VLAB_LOGON_CRL_URL`).
 CA 키는 엔진이 가져갈 때까지만 `vlab-directory-out` 에 두고, 가져가면 DC 가 지운다.
-KDC 인증서는 2년이고 끝나기 전에 스스로 바꾼다. 자체 CA 를 쓰려면 처음 켜기 전에 `ca.pem` + `ca.key` 를 그 폴더에 둔다.
+CA 와 KDC 인증서는 30년이라 갱신할 일이 없다(작은 사이트에서 손댈 곳을 없애려는 선택). 자체 CA 를 쓰려면 처음 켜기 전에 `ca.pem` + `ca.key` 를 그 폴더에 둔다.
 두 번째 DC 는 첫 DC 의 `ca.pem` · `ca.key` 를 복사해 두면 자기 KDC 인증서를 만든다. 끄기: `VLAB_DIRECTORY_PKINIT=0`.
 
 **고객사 자체 AD 를 쓰면** 자동 로그인 인증서를 발급하지 않는다. 동봉 DC 의 계정(`OU=MOAVI`)과 그 DC 에 가입한 데스크톱만 대상이다.

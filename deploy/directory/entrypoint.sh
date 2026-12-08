@@ -120,9 +120,9 @@ setup_primary() {   # once, after the domain is made; each step may be run again
 # Bring your own CA: put ca.pem + ca.key (unencrypted RSA) in /var/lib/samba/pki before the start.
 # A second DC has no CA key: copy the primary's ca.pem + ca.key there and it makes its own KDC certificate.
 PKI="$STATE/pki"
-KDC_DAYS=730
-KDC_RENEW_DAYS=180        # at a start, renewed when it ends sooner than this
-KDC_RENEW_LATE_DAYS=30    # while running (see the loop at the end)
+CA_DAYS=10950             # 30 years: set and forget on a small site (no CA rollover to plan)
+KDC_DAYS=10950            # as long as the CA; made again at a start only if missing, changed or broken
+KDC_RENEW_DAYS=180        # (or, for a certificate brought from elsewhere, ending sooner than this)
 KDC_PARAMS="$PKI/kdc.params"
 
 crl_url() {   # the same address the engine puts in users' certificates (logon_ca.default_crl_url)
@@ -309,11 +309,11 @@ setup_pki() {
     if [ ! -s "$PKI/ca.pem" ]; then
         [ "$ROLE" = primary ] || { log "no sign-in CA in $PKI: copy the primary's ca.pem + ca.key there"; return 1; }
         umask 077
-        openssl req -x509 -newkey rsa:3072 -nodes -keyout "$PKI/ca.key" -out "$PKI/ca.pem" -days 3650 -sha256 \
+        openssl req -x509 -newkey rsa:3072 -nodes -keyout "$PKI/ca.key" -out "$PKI/ca.pem" -days "$CA_DAYS" -sha256 \
                 -subj "/O=$DOMAIN/CN=MOAVI Desk Logon CA" -config "$PKI/openssl.cnf" -extensions v3_ca >/dev/null 2>&1 \
             || { rm -f "$PKI/ca.key" "$PKI/ca.pem"; umask 022; log "could not make the sign-in CA"; return 1; }
         umask 022
-        log "made the sign-in CA (10 years)"
+        log "made the sign-in CA (30 years)"
     fi
     if [ -s "$PKI/ca.key" ]; then
         if [ ! -s "$PKI/kdc.pem" ] || [ ! -s "$PKI/kdc.key" ] \
@@ -375,19 +375,6 @@ if [ "$ROLE" = primary ] && [ ! -f "$STATE/private/vlab-setup-done" ]; then
 fi
 setup_pki || log "certificate sign-in (PKINIT) not set up - desktops still sign in with passwords"
 cp "$STATE/private/krb5.conf" /etc/krb5.conf 2>/dev/null || true
-
-# the KDC certificate renewed before it ends, if the container runs that long: at 03h, then samba
-# restarts (the container's restart policy brings it back) so the KDC reads the new certificate
-if [ -n "${WANT:-}" ] && [ -s "$PKI/ca.key" ]; then
-    (
-        while sleep 3600; do
-            [ "$(date +%H)" = 03 ] || continue
-            openssl x509 -checkend $((KDC_RENEW_LATE_DAYS * 86400)) -noout -in "$PKI/kdc.pem" >/dev/null 2>&1 && continue
-            log "the KDC certificate ends within $KDC_RENEW_LATE_DAYS days: renewing it and restarting samba"
-            issue_kdc && kill -TERM 1
-        done
-    ) &
-fi
 
 # the TLS CA samba makes on its first start, for the engine's certificate check
 (
