@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-1559d6"></a>
-  <a href="https://github.com/dskim1979/makus-vlab-console/releases/latest"><img alt="Version" src="https://img.shields.io/badge/version-1.4.1-blue"></a>
+  <a href="https://github.com/dskim1979/makus-vlab-console/releases/latest"><img alt="Version" src="https://img.shields.io/badge/version-1.5.0-blue"></a>
   <img alt="Free and open source" src="https://img.shields.io/badge/100%25-free%20%26%20open%20source-2ea44f">
 </p>
 
@@ -25,7 +25,7 @@
   <a href="https://github.com/dskim1979/makus-vlab-console/releases">릴리스(바뀐 내용)</a>
 </p>
 
-<p align="center">엔진과 콘솔은 같은 버전 번호를 씁니다(지금 <b>1.4.1</b>).</p>
+<p align="center">엔진과 콘솔은 같은 버전 번호를 씁니다(지금 <b>1.5.0</b>).</p>
 
 ---
 
@@ -108,6 +108,7 @@
 
 - **용량 점검**: 배포 마법사와 풀의 **데스크톱 추가 › 템플릿에서 복제**에서 만들 VM의 vCPU · 메모리 · 디스크와 노드 여유를 한 줄로 보여 줍니다(여유 / 노드 한 대가 빠지면 모자람 / 넘침). 넘쳐도 막지는 않습니다.
 - **복제 분산**: 템플릿 디스크가 공유 저장소(SAN LVM · Ceph · NFS)면 새 VM을 여유 있는 노드에 나눠 등록하고, 전체 복제는 한 번에 2개씩 돌려 SAN 이 몰리지 않게 합니다. 끝난 VM은 바로 '준비됨'이 됩니다.
+- **일반화해서 템플릿으로** (템플릿 만들기 › 있는 VM으로): 손으로 설정한 Windows VM(꺼 둔 것)을 복사해 sysprep 일반화한 뒤 템플릿으로 만듭니다. 원본 VM은 그대로 둡니다.
 - **유지 관리 작업** (데스크톱 › 유지 관리 작업): Windows 업데이트 · 바이러스 검사(Defender)를 정한 시간에 풀이나 VM 단위로 몇 대씩 나눠 돌립니다. 연결된 사용자가 있는 데스크톱은 기다리고(연결만 끊은 세션은 진행), 재시작은 사용자가 없을 때만 합니다. VM 마다 대기 · 실행 · 완료 · 실패 · 재시작 필요가 보입니다.
 
 ![유지 관리 작업](docs/images/maintenance.png)
@@ -118,6 +119,7 @@
 
 풀 정책 › 전원 › **Windows 자동 로그인**을 켜면 포털에 로그인한 사용자가 RDP 로 바로 바탕 화면에 들어갑니다(비밀번호를 두 번 넣지 않음).
 모듈은 데스크톱에 스스로 설치되고, 도메인 조인 때 Windows LSA 보호를 끄고 한 번 재시작합니다. 데스크톱 목록에 설치 상태가 보입니다.
+내장 디렉터리(설치 묶음의 DC) 계정만 대상입니다. 필요한 인증서는 DC 가 스스로 만들고(30년, 갱신 없음), 고객사 자체 AD 계정은 평소처럼 비밀번호로 로그인합니다.
 
 | | |
 |---|---|
