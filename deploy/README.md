@@ -198,6 +198,9 @@ CA 키는 엔진이 가져갈 때까지만 `vlab-directory-out` 에 두고, 가�
 KDC 인증서는 2년이고 끝나기 전에 스스로 바꾼다. 자체 CA 를 쓰려면 처음 켜기 전에 `ca.pem` + `ca.key` 를 그 폴더에 둔다.
 두 번째 DC 는 첫 DC 의 `ca.pem` · `ca.key` 를 복사해 두면 자기 KDC 인증서를 만든다. 끄기: `VLAB_DIRECTORY_PKINIT=0`.
 
+**고객사 자체 AD 를 쓰면** 자동 로그인 인증서를 발급하지 않는다. 동봉 DC 의 계정(`OU=MOAVI`)과 그 DC 에 가입한 데스크톱만 대상이다.
+자체 AD 계정은 지금처럼 데스크톱 로그인 화면에서 비밀번호를 넣는다. 고객사 AD 에 CA 를 올리거나 바꿀 일은 없다.
+
 ### 관리자 비밀번호
 도메인 `Administrator` 비밀번호는 `.env` 의 `VLAB_DIRECTORY_ADMIN_PASSWORD` 이거나(넣었으면), 처음 만들 때 볼륨에 둔 값이다:
 ```bash
