@@ -4,6 +4,7 @@
 # /vlab (the vlab-directory-out volume, read-only in the engine) gets what the engine needs:
 #   engine-bind   the password of the engine's service account vlab-svc (primary only)
 #   ca.pem        the DC's own TLS CA, so the engine checks the LDAPS certificate
+#   pki/ca.pem ca.key  the certificate sign-in CA (primary only; see setup_pki)
 #
 # Layout the engine relies on (pegaprox/vlab/directory.py):
 #   OU=MOAVI,<base>                     vlab-svc has full control here and nowhere else
@@ -106,6 +107,193 @@ setup_primary() {   # once, after the domain is made; each step may be run again
     touch "$STATE/private/vlab-setup-done"
 }
 
+# --- certificate sign-in (MOAVI Logon: the portal signs a short-lived certificate, the desktop signs
+# in with it through PKINIT). Made and checked at every start; each step may be run again.
+#   $PKI/ca.pem ca.key     the sign-in CA: signs the KDC certificate here and the users' certificates
+#                          in the engine (which takes it from /vlab/pki once, sealed in its DB)
+#   $PKI/kdc.pem kdc.key   the KDC certificate: KDC EKU, SAN DNS <host>.<realm> + krbtgt/<REALM>, CDP
+#   private/krb5.conf      [kdc] PKINIT lines
+#   CN=NTAuthCertificates  the CA in AD: domain members copy it into their NTAuth store by group
+#                          policy and refuse a KDC certificate from a CA not there (the CA must be in
+#                          the store, or certificate sign-in says "user name or password incorrect")
+# Bring your own CA: put ca.pem + ca.key (unencrypted RSA) in /var/lib/samba/pki before the start.
+# A second DC has no CA key: copy the primary's ca.pem + ca.key there and it makes its own KDC certificate.
+PKI="$STATE/pki"
+KDC_DAYS=730
+KDC_RENEW_DAYS=180        # at a start, renewed when it ends sooner than this
+KDC_RENEW_LATE_DAYS=30    # while running (see the loop at the end)
+KDC_PARAMS="$PKI/kdc.params"
+
+crl_url() {   # the same address the engine puts in users' certificates (logon_ca.default_crl_url)
+    if [ -n "${VLAB_LOGON_CRL_URL:-}" ]; then printf %s "$VLAB_LOGON_CRL_URL"; return 0; fi
+    h=${VLAB_PUBLIC_URL:-}; h=${h#*://}; h=${h%%/*}; h=${h##*@}
+    case "$h" in
+        \[*) h="${h%%]*}]" ;;
+        *) h=${h%%:*} ;;
+    esac
+    [ -n "$h" ] || h=${VLAB_HOSTNAME:-}
+    [ -n "$h" ] || return 0
+    case "$h" in *:*) case "$h" in \[*) ;; *) h="[$h]" ;; esac ;; esac
+    printf 'http://%s/pki/moavi-logon.crl' "$h"
+}
+
+pki_conf() {   # openssl's sections for the CA and the KDC certificate
+    cdp=""
+    [ -z "$CRL" ] || cdp="crlDistributionPoints = URI:$CRL"
+    cat > "$PKI/openssl.cnf" <<EOF
+[req]
+distinguished_name = dn
+prompt = no
+[dn]
+CN = unused
+[v3_ca]
+basicConstraints = critical,CA:TRUE
+keyUsage = critical,keyCertSign,cRLSign
+subjectKeyIdentifier = hash
+[kdc]
+basicConstraints = CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = 1.3.6.1.5.2.3.5,serverAuth,clientAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid
+subjectAltName = DNS:$HOST.$REALM_LC,otherName:1.3.6.1.5.2.2;SEQUENCE:kdc_princ
+1.3.6.1.4.1.311.20.2 = ASN1:BMPSTRING:DomainController
+$cdp
+[kdc_princ]
+realm = EXP:0,GeneralString:$REALM
+principal_name = EXP:1,SEQUENCE:kdc_name
+[kdc_name]
+name_type = EXP:0,INTEGER:2
+name_string = EXP:1,SEQUENCE:kdc_parts
+[kdc_parts]
+part1 = GeneralString:krbtgt
+part2 = GeneralString:$REALM
+EOF
+}
+
+issue_kdc() {   # a new KDC key and certificate, swapped in only when both are made
+    umask 077
+    openssl req -new -newkey rsa:2048 -nodes -keyout "$PKI/kdc.key.new" -out "$PKI/kdc.csr" \
+            -subj "/CN=$HOST.$REALM_LC" -config "$PKI/openssl.cnf" >/dev/null 2>&1 \
+        && openssl x509 -req -in "$PKI/kdc.csr" -CA "$PKI/ca.pem" -CAkey "$PKI/ca.key" \
+            -set_serial "0x$(openssl rand -hex 16)" -days "$KDC_DAYS" -sha256 \
+            -extfile "$PKI/openssl.cnf" -extensions kdc -out "$PKI/kdc.pem.new" >/dev/null 2>&1 \
+        && openssl verify -CAfile "$PKI/ca.pem" "$PKI/kdc.pem.new" >/dev/null 2>&1 \
+        || { rm -f "$PKI/kdc.key.new" "$PKI/kdc.pem.new" "$PKI/kdc.csr"; log "could not make the KDC certificate"; umask 022; return 1; }
+    mv "$PKI/kdc.key.new" "$PKI/kdc.key" && mv "$PKI/kdc.pem.new" "$PKI/kdc.pem" && rm -f "$PKI/kdc.csr"
+    printf %s "$WANT" > "$KDC_PARAMS"
+    umask 022
+    log "KDC certificate for $HOST.$REALM_LC until $(openssl x509 -enddate -noout -in "$PKI/kdc.pem" | cut -d= -f2)${CRL:+, CRL $CRL}"
+}
+
+pkinit_conf() {   # our [kdc] section in samba's krb5.conf (any other [kdc] section is replaced)
+    f="$STATE/private/krb5.conf"
+    [ -f "$f" ] || return 1
+    awk '/^[[:space:]]*\[/ { skip = ($0 ~ /^[[:space:]]*\[kdc\]/) } !skip' "$f" > "$f.new" || return 1
+    cat >> "$f.new" <<EOF
+[kdc]
+	enable-pkinit = yes
+	pkinit_identity = FILE:$PKI/kdc.pem,$PKI/kdc.key
+	pkinit_anchors = FILE:$PKI/ca.pem
+	pkinit_principal_in_certificate = yes
+	pkinit_win2k_require_binding = yes
+EOF
+    mv "$f.new" "$f"
+}
+
+publish_ntauth() {   # the CA into CN=NTAuthCertificates (made if missing; the value added if absent)
+    python3 - "$PKI/ca.pem" "$STATE/private/sam.ldb" <<'PY'
+import ssl
+import sys
+
+import ldb
+from samba.auth import system_session
+from samba.param import LoadParm
+from samba.samdb import SamDB
+
+with open(sys.argv[1]) as f:
+    der = ssl.PEM_cert_to_DER_cert(f.read())
+lp = LoadParm()
+lp.load('/etc/samba/smb.conf')
+db = SamDB(url=sys.argv[2], session_info=system_session(), lp=lp)
+cfg = str(db.get_config_basedn())
+
+
+def find(dn):
+    try:
+        return db.search(base=dn, scope=ldb.SCOPE_BASE, attrs=['cACertificate'])[0]
+    except ldb.LdbError as e:
+        if e.args[0] == ldb.ERR_NO_SUCH_OBJECT:
+            return None
+        raise
+
+
+pks = 'CN=Public Key Services,CN=Services,' + cfg
+if find(pks) is None:
+    db.add({'dn': pks, 'objectClass': 'container', 'cn': 'Public Key Services'})
+dn = 'CN=NTAuthCertificates,' + pks
+row = find(dn)
+if row is None:
+    db.add({'dn': dn, 'objectClass': 'certificationAuthority', 'cn': 'NTAuthCertificates',
+            'cACertificate': [der], 'authorityRevocationList': [b'\x00'],
+            'certificateRevocationList': [b'\x00']})
+    print('made')
+elif der in [bytes(v) for v in (row.get('cACertificate') or [])]:
+    print('present')
+else:
+    m = ldb.Message()
+    m.dn = ldb.Dn(db, dn)
+    m['cACertificate'] = ldb.MessageElement([der], ldb.FLAG_MOD_ADD, 'cACertificate')
+    db.modify(m)
+    print('added')
+PY
+}
+
+setup_pki() {
+    if [ "${VLAB_DIRECTORY_PKINIT:-1}" = 0 ]; then
+        log "certificate sign-in off (VLAB_DIRECTORY_PKINIT=0)"; return 0
+    fi
+    command -v openssl >/dev/null 2>&1 || { log "no openssl in the image"; return 1; }
+    mkdir -p "$PKI" && chmod 700 "$PKI"
+    CRL=$(crl_url)
+    [ -n "$CRL" ] || log "no CRL address (VLAB_LOGON_CRL_URL, VLAB_PUBLIC_URL or VLAB_HOSTNAME): desktops cannot check the KDC certificate"
+    WANT="$HOST.$REALM_LC $REALM $CRL"
+    pki_conf
+    if [ ! -s "$PKI/ca.pem" ]; then
+        [ "$ROLE" = primary ] || { log "no sign-in CA in $PKI: copy the primary's ca.pem + ca.key there"; return 1; }
+        umask 077
+        openssl req -x509 -newkey rsa:3072 -nodes -keyout "$PKI/ca.key" -out "$PKI/ca.pem" -days 3650 -sha256 \
+                -subj "/O=$DOMAIN/CN=MOAVI Desk Logon CA" -config "$PKI/openssl.cnf" -extensions v3_ca >/dev/null 2>&1 \
+            || { rm -f "$PKI/ca.key" "$PKI/ca.pem"; umask 022; log "could not make the sign-in CA"; return 1; }
+        umask 022
+        log "made the sign-in CA (10 years)"
+    fi
+    if [ -s "$PKI/ca.key" ]; then
+        if [ ! -s "$PKI/kdc.pem" ] || [ ! -s "$PKI/kdc.key" ] \
+                || [ "$(cat "$KDC_PARAMS" 2>/dev/null)" != "$WANT" ] \
+                || ! openssl x509 -checkend $((KDC_RENEW_DAYS * 86400)) -noout -in "$PKI/kdc.pem" >/dev/null 2>&1 \
+                || ! openssl verify -CAfile "$PKI/ca.pem" "$PKI/kdc.pem" >/dev/null 2>&1; then
+            issue_kdc || return 1
+        fi
+    elif [ -s "$PKI/kdc.pem" ] && [ -s "$PKI/kdc.key" ]; then
+        log "no CA key in $PKI: the KDC certificate there is kept as it is (not renewed)"
+    else
+        log "no CA key and no KDC certificate in $PKI"; return 1
+    fi
+    pkinit_conf || { log "no krb5.conf to turn PKINIT on in"; return 1; }
+    if [ "$ROLE" = primary ]; then
+        r=$(publish_ntauth 2>&1) && log "sign-in CA in AD's NTAuth store: $r" \
+            || log "could not put the sign-in CA in AD (CN=NTAuthCertificates): $(printf %s "$r" | tail -n 1)"
+        # for the engine (read once when it has no CA; the volume is only mounted in the engine)
+        if [ -s "$PKI/ca.key" ]; then
+            mkdir -p "$OUT/pki" && chmod 755 "$OUT/pki"
+            cp "$PKI/ca.pem" "$OUT/pki/ca.pem.new" && chmod 644 "$OUT/pki/ca.pem.new" && mv "$OUT/pki/ca.pem.new" "$OUT/pki/ca.pem"
+            cp "$PKI/ca.key" "$OUT/pki/ca.key.new" && chmod 644 "$OUT/pki/ca.key.new" && mv "$OUT/pki/ca.key.new" "$OUT/pki/ca.key"
+        fi
+    fi
+    log "certificate sign-in (PKINIT) on"
+}
+
 if [ ! -f "$STATE/private/sam.ldb" ]; then
     rm -f "$STATE/etc/smb.conf"
     ADMIN_PW=$(admin_password)
@@ -131,10 +319,24 @@ if [ ! -f "$STATE/private/sam.ldb" ]; then
     [ -f "$STATE/etc/smb.conf" ] || die "no smb.conf after provisioning"
 fi
 
-cp "$STATE/private/krb5.conf" /etc/krb5.conf 2>/dev/null || true
 tune_conf
 if [ "$ROLE" = primary ] && [ ! -f "$STATE/private/vlab-setup-done" ]; then
     setup_primary
+fi
+setup_pki || log "certificate sign-in (PKINIT) not set up - desktops still sign in with passwords"
+cp "$STATE/private/krb5.conf" /etc/krb5.conf 2>/dev/null || true
+
+# the KDC certificate renewed before it ends, if the container runs that long: at 03h, then samba
+# restarts (the container's restart policy brings it back) so the KDC reads the new certificate
+if [ -n "${WANT:-}" ] && [ -s "$PKI/ca.key" ]; then
+    (
+        while sleep 3600; do
+            [ "$(date +%H)" = 03 ] || continue
+            openssl x509 -checkend $((KDC_RENEW_LATE_DAYS * 86400)) -noout -in "$PKI/kdc.pem" >/dev/null 2>&1 && continue
+            log "the KDC certificate ends within $KDC_RENEW_LATE_DAYS days: renewing it and restarting samba"
+            issue_kdc && kill -TERM 1
+        done
+    ) &
 fi
 
 # the TLS CA samba makes on its first start, for the engine's certificate check

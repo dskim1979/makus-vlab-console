@@ -61,6 +61,8 @@ services:
       VLAB_DIRECTORY_HOSTNAME: ${VLAB_DIRECTORY_HOSTNAME:-dc1}
       VLAB_DIRECTORY_IP: ${VLAB_DIRECTORY_IP:-}             # the desktops' DNS server after a join
       VLAB_DIRECTORY_FILES: /etc/vlab/directory
+      # 데스크톱 인증서 로그인: 인증서의 CRL 주소(데스크톱이 http 로 닿는 곳). 비우면 http://<VLAB_PUBLIC_URL 또는 VLAB_HOSTNAME 의 호스트>/pki/moavi-logon.crl
+      VLAB_LOGON_CRL_URL: ${VLAB_LOGON_CRL_URL:-}
       # 보안 게이트웨이 · 장치 연결 방식(VLAB_RDPGW=1): 풀 정책 '장치 연결'인 풀의 .rdp 가 rdpgw 를 거친다.
       # 엔진이 1회용 토큰(5분, 그 데스크톱·그 PC 주소만)을 VLAB_RDPGW_KEY 로 서명한다 - rdpgw 와 같은 값.
       VLAB_RDPGW: ${VLAB_RDPGW:-0}
@@ -70,7 +72,7 @@ services:
     volumes:
       - vlab-config:/app/config             # database (encrypted), master key, settings - back this up
       - vlab-logs:/app/logs
-      - vlab-directory-out:/etc/vlab/directory:ro   # the service account and the DC's TLS CA
+      - vlab-directory-out:/etc/vlab/directory:ro   # the service account, the DC's TLS CA, the sign-in CA (pki/)
     expose:
       - "5000"
     networks: [vlab]
@@ -163,6 +165,11 @@ services:
       VLAB_DIRECTORY_PRIMARY_IP: ${VLAB_DIRECTORY_PRIMARY_IP:-}         # replica only
       VLAB_DIRECTORY_ADMIN_PASSWORD: ${VLAB_DIRECTORY_ADMIN_PASSWORD:-} # optional on the primary, needed by a replica
       VLAB_DIRECTORY_DNS_FORWARDER: ${VLAB_DIRECTORY_DNS_FORWARDER:-127.0.0.11}
+      # certificate sign-in (PKINIT): the KDC certificate's CRL address, the same one the engine uses
+      VLAB_DIRECTORY_PKINIT: ${VLAB_DIRECTORY_PKINIT:-1}                # 0: no sign-in CA / KDC certificate here
+      VLAB_LOGON_CRL_URL: ${VLAB_LOGON_CRL_URL:-}
+      VLAB_PUBLIC_URL: ${VLAB_PUBLIC_URL:-}
+      VLAB_HOSTNAME: ${VLAB_HOSTNAME:-vlab.local}
       TZ: ${TZ:-Asia/Seoul}
     volumes:
       - vlab-directory:/var/lib/samba       # the domain database - back this up with vlab-config
