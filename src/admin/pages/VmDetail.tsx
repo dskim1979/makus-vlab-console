@@ -66,7 +66,7 @@ export function VmDetail({ deskId, onBack }: { deskId: string; onBack: () => voi
   return (
     <div className="vd">
       <button type="button" className="vd-back" onClick={onBack}><Icon name="chevron" size={14} />{L('데스크톱(VM) 목록', 'VM list')}</button>
-      {notice && <div className={`alert small ${notice.kind === 'error' ? 'error' : 'info'}`} role="status">{notice.text}</div>}
+      {notice && !sub && <div className={`alert small ${notice.kind === 'error' ? 'error' : 'info'}`} role="status">{notice.text}</div>}
       <LoadState value={vm} retry={vm.reload}>
         {(v) => {
           const on = v.status === 'running';
@@ -104,11 +104,11 @@ export function VmDetail({ deskId, onBack }: { deskId: string; onBack: () => voi
                     <Drop className="btn" label={<><Icon name="gear" size={15} />{L('운영', 'Operate')}<Caret /></>}>
                       {(close) => (
                         <>
-                          <button type="button" role="menuitem" onClick={() => { close(); setSub('move'); }}>{L('노드 이동', 'Move to node')}</button>
+                          <button type="button" role="menuitem" onClick={() => { close(); setNotice(null); setSub('move'); }}>{L('노드 이동', 'Move to node')}</button>
                           <button type="button" role="menuitem" onClick={() => { close(); setTab('history'); }}>{L('스냅샷 · 백업', 'Snapshots · backups')}</button>
                           <hr className="vt-sep" />
-                          <button type="button" role="menuitem" onClick={() => { close(); setSub('manage'); }}>{L('템플릿으로 변환', 'Make template')}</button>
-                          <button type="button" role="menuitem" className="danger" onClick={() => { close(); setSub('manage'); }}>{L('VM 삭제', 'Delete VM')}</button>
+                          <button type="button" role="menuitem" onClick={() => { close(); setNotice(null); setSub('manage'); }}>{L('템플릿으로 변환', 'Make template')}</button>
+                          <button type="button" role="menuitem" className="danger" onClick={() => { close(); setNotice(null); setSub('manage'); }}>{L('VM 삭제', 'Delete VM')}</button>
                         </>
                       )}
                     </Drop>
@@ -152,6 +152,7 @@ export function VmDetail({ deskId, onBack }: { deskId: string; onBack: () => voi
               </div>
 
               {sub && <SubDialog title={sub === 'move' ? L('노드 이동', 'Move to node') : L('템플릿 · 삭제', 'Template · delete')} onClose={() => setSub(null)}>
+                {notice?.kind === 'error' && <div className="alert small error" role="alert">{notice.text}</div>}
                 {sub === 'move' ? <MoveTab v={v} onNotice={setNotice} onChanged={(n) => { setSub(null); changed(n); }} />
                   : <ManageTab v={v} name={v.name} onNotice={setNotice} onGone={(text) => { setSub(null); setNotice({ kind: 'info', text }); onBack(); }} />}
               </SubDialog>}

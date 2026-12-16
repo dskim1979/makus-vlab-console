@@ -347,7 +347,9 @@ export function MoveTab({ v, onNotice, onChanged }: TabProps) {
         if (s.status === 'stopped') {
           setJob((j) => j && { ...j, status: 'stopped', exit: s.exitstatus });
           onChanged(s.exitstatus === 'OK'
-            ? { kind: 'info', text: L(`${job.to}(으)로 옮겼습니다.`, `Moved to ${job.to}.`) }
+            ? { kind: 'info', text: job.upid.includes(':hamigrate:')   // only the request to HA: the move itself follows
+              ? L(`${job.to}(으)로 옮기는 중입니다. 끝나면 노드 표시가 바뀝니다.`, `Moving to ${job.to}. The node shown changes when it is done.`)
+              : L(`${job.to}(으)로 옮겼습니다.`, `Moved to ${job.to}.`) }
             : { kind: 'error', text: L(`이동 실패: ${s.exitstatus || '알 수 없음'}`, `Move failed: ${s.exitstatus || 'unknown'}`) });
         }
       } catch { /* the next tick asks again */ }
