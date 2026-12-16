@@ -5,6 +5,7 @@ import { Dialog } from '../../components/Dialog';
 import { Icon } from '../../components/Icon';
 import { LoadState } from '../../components/LoadState';
 import { useLoad } from '../../components/useLoad';
+import { vmErrText } from './VmManage';
 import { useI18n } from '../../i18n';
 import type { MessageKey } from '../../i18n/messages';
 import { bytes, ClusterFrame, Meter, useCluster } from './ClusterPages';
@@ -211,7 +212,8 @@ function JobDialog({ pools, storages, desktops, onClose, onDone }: {
 }
 
 function DesktopBackups({ storages, desktops }: { storages: BackupStorage[]; desktops: AdminDesktop[] }) {
-  const { t, lang } = useI18n();
+  const { t, lang, pick } = useI18n();
+  const L = (ko: string, en: string) => pick({ ko, en });
   const [deskId, setDeskId] = useState('');
   const desk = desktops.find((d) => d.id === deskId) ?? desktops[0];
   useEffect(() => { if (desk && desk.id !== deskId) setDeskId(desk.id); }, [desk, deskId]);
@@ -241,7 +243,7 @@ function DesktopBackups({ storages, desktops }: { storages: BackupStorage[]; des
         try { await adminApi.restoreBackup(desk.id, volid, true); setNotice({ kind: 'info', text: t('bk.restored') }); }
         catch (e2) { setNotice({ kind: 'error', text: (e2 as Error).message }); }
       } else if (code !== 'IN_USE') {
-        setNotice({ kind: 'error', text: (e as Error).message });
+        setNotice({ kind: 'error', text: vmErrText(e, L) });
       }
     } finally { setBusy(false); }
   }
@@ -274,14 +276,14 @@ function DesktopBackups({ storages, desktops }: { storages: BackupStorage[]; des
                   <tbody>
                     {rows.map((r) => (
                       <tr key={r.volid}>
-                        <td className="nowrap">{when(r.ctime)}</td>
+                        <td className="nowrap">{when(r.ctime)}{r.other_vm ? <span className="vt-st vd-tag" title={L('같은 번호를 쓰던 예전 VM의 백업이라 복원할 수 없습니다.', 'Of an earlier VM with the same VMID; it cannot be restored here.')}>{L('예전 VM', 'Earlier VM')}</span> : null}</td>
                         <td><code className="code">{r.storage || r.volid.split(':')[0]}</code></td>
                         <td className="num">{r.size ? bytes(r.size) : '-'}</td>
                         <td className="small">{r.notes || ''}</td>
                         <td className="actions">
-                          <button type="button" className="btn-ghost" disabled={busy} onClick={() => restore(r.volid, r.ctime)}>{t('bk.restore')}</button>
+                          <button type="button" className="btn-ghost" disabled={busy || r.other_vm} onClick={() => restore(r.volid, r.ctime)}>{t('bk.restore')}</button>
                           <button type="button" className="btn-ghost danger" disabled={busy}
-                            onClick={() => { if (desk && confirm(t('bk.deleteConfirm'))) run(() => adminApi.deleteBackup(desk.id, r.volid), t('bk.delete')); }}>{t('bk.delete')}</button>
+                            onClick={() => { if (desk && confirm(r.other_vm ? L('예전 VM의 백업입니다. 지울까요? 되돌릴 수 없습니다.', "An earlier VM's backup. Delete it? This cannot be undone.") : t('bk.deleteConfirm'))) run(() => adminApi.deleteBackup(desk.id, r.volid), t('bk.delete')); }}>{t('bk.delete')}</button>
                         </td>
                       </tr>
                     ))}

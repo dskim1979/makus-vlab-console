@@ -15,6 +15,7 @@ import { AddGoldenDialog, DeployDialog, RolloutDialog, VersionDialog } from './N
 import { CloneDialog } from './PoolDetailPage';
 import { Caret, Drop, Pager } from './TableKit';
 import { osName } from './VmDetail';
+import { vmErrText } from './VmManage';
 
 // 가상머신 > 이미지 > 템플릿: the images desktops are made from, as ordinary VDI sees them - golden images
 // (a VM kept for editing, published as versions, rolled out to pools) and Proxmox templates (cloned linked or
@@ -336,6 +337,8 @@ function TemplateDetail({ row: r, inv, onBack, reload }: { row: Row; inv: Inv; o
           </div>
         )}
 
+        {tab === 'overview' && !g && <DeleteTemplate row={r} onNotice={setNotice} onGone={() => { reload(); onBack(); }} />}
+
         {tab === 'versions' && (
           <section className="vd-card">
             <header><h3>{L('버전', 'Versions')}</h3>{g && <button type="button" className="btn primary small-btn" onClick={() => act.open({ t: 'version', g })}><Icon name="plus" size={14} />{L('새 버전 발행', 'Publish version')}</button>}</header>
@@ -387,6 +390,30 @@ function TemplateDetail({ row: r, inv, onBack, reload }: { row: Row; inv: Inv; o
       </div>
       {act.view}
     </div>
+  );
+}
+
+function DeleteTemplate({ row: r, onNotice, onGone }: { row: Row; onNotice: (n: Notice | null) => void; onGone: () => void }) {
+  const { pick } = useI18n();
+  const L = (ko: string, en: string) => pick({ ko, en });
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function remove() {
+    setBusy(true); onNotice(null);
+    try { await adminApi.deleteTemplate(r.clusterId, r.vmid, typed); onGone(); }
+    catch (e) { onNotice({ kind: 'error', text: vmErrText(e, L) }); setBusy(false); }
+  }
+  return (
+    <section className="vd-card vmm-sec vmm-danger">
+      <h3>{L('템플릿 삭제', 'Delete the template')}</h3>
+      <p className="small">{L('템플릿과 디스크를 지웁니다. 되돌릴 수 없습니다. 이미 만든 전체 복제 데스크톱은 그대로 남습니다.',
+        'Deletes the template and its disks for good. Desktops made as full copies stay.')}</p>
+      <div className="vmm-row">
+        <label className="vmm-grow">{L(`'${r.name}' 입력`, `Type '${r.name}'`)}
+          <input value={typed} autoComplete="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} /></label>
+        <button type="button" className="btn danger small-btn" disabled={busy || typed !== r.name} onClick={remove}>{L('영구 삭제', 'Delete for good')}</button>
+      </div>
+    </section>
   );
 }
 

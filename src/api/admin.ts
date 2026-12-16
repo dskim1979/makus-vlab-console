@@ -134,6 +134,9 @@ const realAdminApi = {
     (await call<{ guests: Guest[] }>('GET', `/api/vlab/admin/clusters/${enc(clusterId)}/guests`)).guests,
   templates: async (clusterId: string, details = false) =>
     (await call<{ templates: Template[] }>('GET', `/api/vlab/admin/clusters/${enc(clusterId)}/templates${details ? '?details=1' : ''}`)).templates,
+  deleteTemplate: async (clusterId: string, vmid: number, confirm_name: string) => {
+    await call('DELETE', `/api/vlab/admin/clusters/${enc(clusterId)}/templates/${vmid}`, { confirm_name });
+  },
   powerDesktop: async (desktopId: string, action: PowerAction) => {
     await call('POST', `/api/vlab/admin/desktops/${enc(desktopId)}/power`, { action });
   },
