@@ -12,6 +12,7 @@ import { HowTo } from '../../components/HowTo';
 import { Icon } from '../../components/Icon';
 import { LoadState } from '../../components/LoadState';
 import { useLoad } from '../../components/useLoad';
+import { vmErrText } from './VmManage';
 import { useI18n } from '../../i18n';
 import { bytes, ClusterFrame, Meter } from './ClusterPages';
 
@@ -599,7 +600,7 @@ function AfterCreate({ cluster, vm, onAnother }: { cluster: Cluster; vm: Created
     if (!confirm(L(`${vm.name}을(를) 템플릿으로 바꿀까요? 템플릿은 켤 수 없고 복제의 원본으로만 씁니다.`, `Turn ${vm.name} into a template? A template cannot be started; it is only cloned from.`))) return;
     setBusy(true); setNotice(null);
     try { await buildApi.makeTemplate(cluster.id, vm.vmid); setTemplated(true); setNotice({ kind: 'info', text: L('템플릿으로 바꿨습니다.', 'It is a template now.') }); }
-    catch (e) { setNotice({ kind: 'error', text: errText(e) }); } finally { setBusy(false); }
+    catch (e) { setNotice({ kind: 'error', text: (e as { code?: string }).code ? vmErrText(e, L) : errText(e) }); } finally { setBusy(false); }
   }
 
   async function toGolden() {

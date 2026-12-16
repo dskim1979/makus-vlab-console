@@ -64,7 +64,7 @@ export function PortalHome() {
   const [open, setOpen] = useState<{ title: string; wsPath: string; password: string; sessionId: string; clipboard: Clipboard } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<{ id: string; text: string } | null>(null);
-  const [hint, setHint] = useState<{ id: string; text: string; link?: { href: string; label: string } } | null>(null);
+  const [hint, setHint] = useState<{ id: string; text: string; starting?: boolean; link?: { href: string; label: string } } | null>(null);
   // the devices route on a PC that has not trusted the gateway yet: ask first, then get the .rdp
   const [certAsk, setCertAsk] = useState<{ d: Desktop; cert: GatewayCert | null } | null>(null);
 
@@ -119,7 +119,7 @@ export function PortalHome() {
     } catch (e) {
       const code = (e as Error).message;
       if (code === 'STARTING') {
-        setHint({ id: d.id, text: t('portal.starting') });
+        setHint({ id: d.id, text: t('portal.starting'), starting: true });
         [4000, 10000, 20000].forEach((ms) => setTimeout(() => desktops.reload(), ms));
         return;
       }
@@ -169,6 +169,9 @@ export function PortalHome() {
   const today = new Date().toLocaleDateString(lang === 'ko' ? 'ko-KR' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
   const all = desktops.state === 'ok' ? desktops.data : [];
   const isOn = (d: Desktop) => d.state === 'ready' || d.state === 'in_use';
+  // '켜는 중' gives way once the desktop is on
+  const cameOn = !!hint?.starting && all.some((d) => d.id === hint.id && isOn(d));
+  useEffect(() => { if (cameOn) setHint((h) => (h ? { id: h.id, text: t('portal.cameOn') } : h)); }, [cameOn]); // eslint-disable-line react-hooks/exhaustive-deps
   const counts = { all: all.length, fav: all.filter((d) => favs.includes(d.id)).length, on: all.filter(isOn).length };
 
   return (

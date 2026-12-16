@@ -5,6 +5,8 @@ export class ApiError extends Error {
   constructor(public status: number, message: string, public body?: unknown) {
     super(message);
   }
+  // the engine's reason code (NO_IP, IN_USE, ...), when the answer had one
+  get code(): string | undefined { return (this.body as { code?: string } | null | undefined)?.code; }
 }
 
 // Same origin as the engine (vlab-proxy in production, Vite proxy in dev).

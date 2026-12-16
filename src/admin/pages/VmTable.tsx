@@ -6,7 +6,7 @@ import { HowTo } from '../../components/HowTo';
 import { Icon } from '../../components/Icon';
 import { LoadState } from '../../components/LoadState';
 import { PageActions } from '../../components/PageHead';
-import { useLoad } from '../../components/useLoad';
+import { useFollow, useLoad } from '../../components/useLoad';
 import { useI18n } from '../../i18n';
 import { bytes } from './ClusterPages';
 import { Caret, Drop, Modal, Pager, Usage } from './TableKit';
@@ -133,6 +133,7 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
 
   useEffect(() => { setPage(0); }, [query, node, pool, user, size]);
 
+  const soon = useFollow(inv.refresh, 30);
   const reload = () => { inv.reload(); users.reload(); };
   const toggle = (key: string) => setPicked((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
   const sortBy = (key: SortKey) => setSort((s) => (!s || s.key !== key ? { key, dir: -1 } : s.dir === -1 ? { key, dir: 1 } : null));
@@ -156,7 +157,7 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
         + (finished ? L(' 완료했습니다.', ' done.') : L(' 요청했습니다.', ' requested.')) });
     if (!keepPicked) setPicked(new Set());
     inv.reload();
-    window.setTimeout(inv.reload, 2500);   // the cluster's guest list catches up within seconds
+    soon();      // the cluster's guest list catches up within seconds
   }
 
   function power(list: Row[], action: PowerAction) {
@@ -288,12 +289,12 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
                     return (
                       <tr key={r.key} className={picked.has(r.key) ? 'vt-picked' : undefined}>
                         <td className="vt-check"><input type="checkbox" aria-label={r.name} checked={picked.has(r.key)} onChange={() => toggle(r.key)} /></td>
-                        <td className="vt-vm">
+                        <td><div className="vt-vm">
                           <span className="vt-vm-id">{r.vmid}</span>
                           {r.desk && r.phase !== 'missing' ? <button type="button" className="vt-vm-name vt-name-link" title={r.name} onClick={() => onOpen(r.desk!.id)}>{r.name}</button>
                             : <span className="vt-vm-name" title={r.name}>{r.name}</span>}
                           <span className={`vt-st vt-st-${r.phase}`}>{phaseLabel[r.phase]}</span>
-                        </td>
+                        </div></td>
                         <td className="vt-use">{r.cpus == null ? <span className="muted">-</span> : (
                           <Usage main={`${r.cpus}${L('코어', ' vCPU')}`} pct={r.cpuPct} />)}</td>
                         <td className="vt-use">{r.maxmem == null ? <span className="muted">-</span> : (

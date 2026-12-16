@@ -98,11 +98,23 @@ export function VmManageDialog({ desk, onClose, onChanged, onGone, onConsole, ta
 
 export type TabProps = { v: VmInfo; onNotice: (n: Notice | null) => void; onChanged: (n: Notice) => void };
 
+// the engine's reason codes of the VM pages, in the reader's language
+export function vmErrText(e: unknown, L: (ko: string, en: string) => string): string {
+  switch ((e as { code?: string }).code) {
+    case 'HAS_SNAPSHOTS': return L('스냅샷이 있어 템플릿으로 바꿀 수 없습니다. 스냅샷을 먼저 지우세요.', 'It has snapshots. Delete them first, then make the template.');
+    case 'HAS_CLONES': return L('이 템플릿의 연결 복제 VM이 남아 있어 지울 수 없습니다.', 'Linked clones still use this template.');
+    case 'OTHER_VM': return L('같은 번호를 쓰던 예전 VM의 백업이라 복원하지 않았습니다.', 'Not restored: this backup is of an earlier VM with the same VMID.');
+    case 'BACKUP_UNREADABLE': return L('백업을 읽지 못해 복원하지 않았습니다. 백업 저장소를 확인하세요.', 'Not restored: the backup could not be read. Check the backup storage.');
+    default: return (e as Error).message;
+  }
+}
+
 function useRun(onNotice: (n: Notice | null) => void) {
+  const { pick } = useI18n();
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<Notice | null>) => {
     setBusy(true); onNotice(null);
-    try { const n = await fn(); if (n) onNotice(n); } catch (e) { onNotice({ kind: 'error', text: (e as Error).message }); } finally { setBusy(false); }
+    try { const n = await fn(); if (n) onNotice(n); } catch (e) { onNotice({ kind: 'error', text: vmErrText(e, L2(pick)) }); } finally { setBusy(false); }
   };
   return { busy, run };
 }

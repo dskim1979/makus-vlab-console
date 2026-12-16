@@ -70,7 +70,8 @@ export type BrandingSlot = 'logo' | 'loginLogo' | 'favicon';
 export type BackupStorage = { storage: string; type: string; pbs: boolean; shared: boolean; status: string; used: number; total: number };
 export type BackupJob = { id: string; schedule?: string; storage?: string; vmid?: string; enabled?: number | boolean; mode?: string;
   comment?: string; 'prune-backups'?: string | Record<string, number | string>; 'next-run'?: number; vlab_pool_id: string | null; vlab_pool: string | null };
-export type VmBackup = { volid: string; ctime?: number; size?: number; notes?: string; storage?: string; format?: string; protected?: number | boolean };
+export type VmBackup = { volid: string; ctime?: number; size?: number; notes?: string; storage?: string; format?: string; protected?: number | boolean;
+  other_vm?: boolean };   // of an earlier VM that had the same VMID: not restorable here
 export type PbsServer = { id: string; name: string; host: string; port?: number; enabled?: boolean; connected?: boolean };
 
 export type Clipboard = 'both' | 'to_desktop' | 'from_desktop' | 'off';

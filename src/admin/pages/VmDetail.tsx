@@ -8,11 +8,11 @@ import { vmApi, type VmInfo, type VmSnapshot } from '../../api/vmManage';
 import { HowTo } from '../../components/HowTo';
 import { Icon } from '../../components/Icon';
 import { LoadState } from '../../components/LoadState';
-import { useLoad } from '../../components/useLoad';
+import { useFollow, useLoad } from '../../components/useLoad';
 import { useI18n } from '../../i18n';
 import { bytes } from './ClusterPages';
 import { Caret, Drop, Modal, Usage } from './TableKit';
-import { ManageTab, MoveTab, SettingsTab, useAdminConsole, type Notice } from './VmManage';
+import { ManageTab, MoveTab, SettingsTab, useAdminConsole, vmErrText, type Notice } from './VmManage';
 
 // 가상머신 > 데스크톱(VM) > (VM): one VM as a page - a summary strip with the ways in and the power and
 // operations menus, then tabs for overview, compute, storage, network and snapshots · backups · tasks.
@@ -42,7 +42,8 @@ export function VmDetail({ deskId, onBack }: { deskId: string; onBack: () => voi
   const [busy, setBusy] = useState(false);
   const adminConsole = useAdminConsole(useCallback((text: string) => setNotice({ kind: 'error', text }), []));
   const desk: AdminDesktop | undefined = desks.state === 'ok' ? desks.data.find((d) => d.id === deskId) : undefined;
-  const reload = () => { vm.reload(); desks.reload(); };
+  const soon = useFollow(() => { vm.refresh(); desks.refresh(); });   // power and node changes show by themselves
+  const reload = () => { vm.reload(); desks.reload(); soon(); };
   const changed = (n: Notice) => { setNotice(n); reload(); };
 
   const powerLabel: Record<PowerAction, string> = {
@@ -56,7 +57,7 @@ export function VmDetail({ deskId, onBack }: { deskId: string; onBack: () => voi
       setNotice({ kind: 'info', text: L(`${powerLabel[action]} 요청했습니다.`, `${powerLabel[action]} requested.`) });
     } catch (e) { setNotice({ kind: 'error', text: (e as Error).message }); }
     setBusy(false);
-    reload(); window.setTimeout(reload, 2500);
+    reload();
   }
 
   const tabs: [Tab, string][] = [['overview', L('개요', 'Overview')], ['compute', L('컴퓨트', 'Compute')], ['storage', L('스토리지', 'Storage')],
@@ -377,7 +378,7 @@ function Backups({ v, desk, onNotice }: { v: VmInfo; desk?: AdminDesktop; onNoti
 
   async function run(fn: () => Promise<void>, text: string) {
     setBusy(true); onNotice(null);
-    try { await fn(); onNotice({ kind: 'info', text }); list.reload(); } catch (e) { onNotice({ kind: 'error', text: (e as Error).message }); }
+    try { await fn(); onNotice({ kind: 'info', text }); list.reload(); } catch (e) { onNotice({ kind: 'error', text: vmErrText(e, L) }); }
     setBusy(false);
   }
   return (
@@ -403,12 +404,12 @@ function Backups({ v, desk, onNotice }: { v: VmInfo; desk?: AdminDesktop; onNoti
               <tbody>
                 {rows.map((b) => (
                   <tr key={b.volid}>
-                    <td className="nowrap">{when(b.ctime, lang)}{b.protected ? <span className="vt-st vd-tag">{L('보호', 'Protected')}</span> : null}</td>
+                    <td className="nowrap">{when(b.ctime, lang)}{b.other_vm ? <span className="vt-st vd-tag" title={L('같은 번호를 쓰던 예전 VM의 백업이라 복원할 수 없습니다.', 'Of an earlier VM with the same VMID; it cannot be restored here.')}>{L('예전 VM', 'Earlier VM')}</span> : null}{b.protected ? <span className="vt-st vd-tag">{L('보호', 'Protected')}</span> : null}</td>
                     <td className="nowrap small">{b.storage ?? b.volid.split(':')[0]}</td>
                     <td className="num nowrap">{b.size ? bytes(b.size) : '-'}</td>
                     <td className="small">{b.notes || <span className="muted">-</span>}</td>
                     <td className="vt-actions">
-                      <button type="button" className="vt-link" disabled={busy} onClick={() => {
+                      <button type="button" className="vt-link" disabled={busy || b.other_vm} onClick={() => {
                         if (!window.confirm(L('이 백업으로 VM을 덮어씁니다. 지금 디스크 내용은 사라집니다. 복원할까요?', 'Overwrite the VM with this backup? Its current disks are lost.'))) return;
                         void run(async () => {
                           try { await adminApi.restoreBackup(v.desktop_id, b.volid); } catch (e) {
@@ -418,7 +419,8 @@ function Backups({ v, desk, onNotice }: { v: VmInfo; desk?: AdminDesktop; onNoti
                         }, L('복원을 시작했습니다.', 'Restore started.'));
                       }}>{L('복원', 'Restore')}</button>
                       <button type="button" className="vt-link danger-text" disabled={busy || !!b.protected} onClick={() => {
-                        if (!window.confirm(L('이 백업을 지울까요? 되돌릴 수 없습니다.', 'Delete this backup? This cannot be undone.'))) return;
+                        if (!window.confirm(b.other_vm ? L('예전 VM의 백업입니다. 지울까요? 되돌릴 수 없습니다.', "An earlier VM's backup. Delete it? This cannot be undone.")
+                          : L('이 백업을 지울까요? 되돌릴 수 없습니다.', 'Delete this backup? This cannot be undone.'))) return;
                         void run(() => adminApi.deleteBackup(v.desktop_id, b.volid), L('백업을 지웠습니다.', 'Backup deleted.'));
                       }}>{L('삭제', 'Delete')}</button>
                     </td>

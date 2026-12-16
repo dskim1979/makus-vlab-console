@@ -498,6 +498,7 @@ export const messages = {
   'dash.qReport': { ko: "사용률 보고서", en: "Usage report" },
   'dash.offline': { ko: "{n}개 연결 끊김", en: "{n} disconnected" },
   'dash.errors': { ko: "오류 {n}대", en: "{n} in error" },
+  'portal.cameOn': { ko: "데스크톱이 켜졌습니다. [접속]을 누르세요.", en: "The desktop is on. Press Connect." },
   'portal.starting': { ko: "데스크톱을 켜는 중입니다. 잠시 뒤 다시 [접속]을 누르세요.", en: "The desktop is starting. Press Connect again in a moment." },
   'power.off': { ko: "이 풀에서는 사용자가 전원을 다룰 수 없습니다.", en: "Power control is turned off for this pool." },
   'console.clipboard': { ko: "클립보드", en: "Clipboard" },

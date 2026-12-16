@@ -740,6 +740,13 @@ export const mockAdminApi: AdminApi = {
         linked_clone: ceph, pools: cloneSources.get(x.vmid)?.size ?? 0, ostype: /win/i.test(x.name) ? 'win11' : 'l26' };
     }));
   },
+  deleteTemplate: (cid, vmid, name) => {
+    const i = templates.findIndex((x) => x.vmid === vmid);
+    if (cid !== CLUSTER.id || i < 0) return fail(404, 'No such template on the cluster');
+    if (templates[i].name !== name) return fail(400, "confirm_name must be the template's name");
+    templates.splice(i, 1);
+    return delay(undefined);
+  },
   powerDesktop: (id, action) => {
     const d = desks.find((x) => x.id === id);
     if (!d) return fail(404, 'Desktop not found');
