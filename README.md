@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-1559d6"></a>
-  <a href="https://github.com/dskim1979/makus-vlab-console/releases/latest"><img alt="Version" src="https://img.shields.io/badge/version-1.5.0-blue"></a>
+  <a href="https://github.com/dskim1979/makus-vlab-console/releases/latest"><img alt="Version" src="https://img.shields.io/badge/version-1.5.1-blue"></a>
   <img alt="Free and open source" src="https://img.shields.io/badge/100%25-free%20%26%20open%20source-2ea44f">
 </p>
 
@@ -25,7 +25,7 @@
   <a href="https://github.com/dskim1979/makus-vlab-console/releases">릴리스(바뀐 내용)</a>
 </p>
 
-<p align="center">엔진과 콘솔은 같은 버전 번호를 씁니다(지금 <b>1.5.0</b>).</p>
+<p align="center">엔진과 콘솔은 같은 버전 번호를 씁니다(지금 <b>1.5.1</b>).</p>
 
 ---
 
@@ -109,6 +109,7 @@
 - **용량 점검**: 배포 마법사와 풀의 **데스크톱 추가 › 템플릿에서 복제**에서 만들 VM의 vCPU · 메모리 · 디스크와 노드 여유를 한 줄로 보여 줍니다(여유 / 노드 한 대가 빠지면 모자람 / 넘침). 넘쳐도 막지는 않습니다.
 - **복제 분산**: 템플릿 디스크가 공유 저장소(SAN LVM · Ceph · NFS)면 새 VM을 여유 있는 노드에 나눠 등록하고, 전체 복제는 한 번에 2개씩 돌려 SAN 이 몰리지 않게 합니다. 끝난 VM은 바로 '준비됨'이 됩니다.
 - **일반화해서 템플릿으로** (템플릿 만들기 › 있는 VM으로): 손으로 설정한 Windows VM(꺼 둔 것)을 복사해 sysprep 일반화한 뒤 템플릿으로 만듭니다. 원본 VM은 그대로 둡니다.
+- **예전 VM의 백업 구분**: 지운 VM의 번호(VMID)를 새 VM이 이어 쓰면, 예전 VM의 백업에 **예전 VM** 표시를 붙이고 새 VM에 복원하지 못하게 막습니다.
 - **유지 관리 작업** (데스크톱 › 유지 관리 작업): Windows 업데이트 · 바이러스 검사(Defender)를 정한 시간에 풀이나 VM 단위로 몇 대씩 나눠 돌립니다. 연결된 사용자가 있는 데스크톱은 기다리고(연결만 끊은 세션은 진행), 재시작은 사용자가 없을 때만 합니다. VM 마다 대기 · 실행 · 완료 · 실패 · 재시작 필요가 보입니다.
 
 ![유지 관리 작업](docs/images/maintenance.png)
@@ -183,7 +184,7 @@
 
 | | |
 |---|---|
-| **템플릿** — 골든 이미지 · PVE 템플릿 한 목록, 소스 VM 준비 → 봉인 → 버전 발행 → 풀에 적용 | **템플릿 › 골든 이미지 상세** — 버전(스냅샷), 이전 버전으로 되돌리기, 사용 중인 풀 |
+| **템플릿** — 골든 이미지 · PVE 템플릿 한 목록(PVE 템플릿은 상세에서 삭제), 소스 VM 준비 → 봉인 → 버전 발행 → 풀에 적용 | **템플릿 › 골든 이미지 상세** — 버전(스냅샷), 이전 버전으로 되돌리기, 사용 중인 풀 |
 | ![템플릿](docs/images/templates.png) | ![골든 이미지](docs/images/golden-images.png) |
 | **새 버전 적용** — 예전 버전 데스크톱을 새 버전 복제본으로 일괄 교체(사용자 · 권한 이전, 접속 중은 건너뜀) | **기본 제공 › 템플릿 만들기** — 일반 업무 · 연구원 · GPU · NPU · FPGA, 무인 설치(Windows 6시간 · Linux 4시간 제한), [화면 보기]로 설치 화면 |
 | ![골든 롤아웃](docs/images/golden-rollout.png) | ![템플릿 만들기](docs/images/template-build.png) |
