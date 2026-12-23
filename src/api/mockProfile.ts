@@ -59,7 +59,7 @@ const OFFICE_NAMES: [RegExp, string][] = [
   [/측정실 PC \(오실로스코프\)/g, '본사 사무실 PC'], [/계측 장비 연결 PC/g, '재택근무 때 내 자리 PC로'],
   [/CUDA 12\.4 · PyTorch · Jupyter/g, 'Adobe CC · AutoCAD · Office'], [/ubuntu-ai-pytorch/g, 'win11-design-golden'],
   [/CUDA 12\.4/g, 'Adobe CC 2026'], [/PyTorch 2\.4\.1\+cu124/g, 'AutoCAD 2026'], [/NVIDIA driver 550\.127\.05/g, 'Microsoft 365'],
-  [/win11-실습-골든/g, 'win11-사무용-골든'],
+  [/win11-실습-골든/g, 'win11-사무용-골든'], [/교육 · 연구 목적으로만/g, '회사 업무 목적으로만'],
   [/LAB-PVE/g, 'HQ-PVE'], [/공용 LAB A/g, 'Windows 11 사무용'], [/tpl-win11-lab/g, 'tpl-win11-office'], [/tpl-rocky9-vivado/g, 'tpl-ubuntu22-dev'],
 ];
 // lists of cards become empty lists, a card or vGPU object goes (the screens read lists with .map)
