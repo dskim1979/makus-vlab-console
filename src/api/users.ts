@@ -2,6 +2,7 @@
 // wrappers over the engine's core routes (makus-vlab pegaprox/api/vlab_next.py, "accounts and
 // roles"). The caller's own account (내 계정: password, two-step sign-in) is /api/auth/*.
 import { ApiError, isMock, request } from './client';
+import { forProfile } from './mockProfile';
 import { mockMustChange, mockWhoAmI } from './mock';
 import { mockDisabledUsers, mockUsers } from './mockAdmin';
 import { mockExpiry, mockMemberOf } from './next';
@@ -74,7 +75,7 @@ export type UsersApi = typeof realUsersApi;
 
 // --- mock mode -------------------------------------------------------------------------------
 
-const delay = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 120));
+const delay = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(forProfile(v)), 120));
 const fail = (status: number, msg: string) => Promise.reject(new ApiError(status, msg));
 
 const extra: Record<string, { totp?: boolean; last_login?: string | null }> = {

@@ -1,5 +1,5 @@
 // Fake admin API for `npm run dev:mock`: same rules as the engine, kept in memory.
-import { forProfile } from './mockProfile';
+import { forProfile, officeDemo } from './mockProfile';
 import type { AdminApi } from './admin';
 import { ApiError } from './client';
 import { mockBranding, mockNotices, noticeState } from './mock';
@@ -70,17 +70,32 @@ function addDesk(pool: Pool, vmid: number, user: string | null = null) {
     state: 'ready', protocols: ['vnc', 'spice'], vmid, node: g.node, assigned_user: user });
 }
 
-{
-  const a = addPool('공용 LAB A', 'reset');
-  addDesk(a, 300, 'alice'); addDesk(a, 301); addDesk(a, 302);
-  desks.forEach((d) => withBase.add(d.id));   // the sample lab already has its bases
-  const b = addPool('FPGA 빌드 팜', 'buildfarm');
-  addDesk(b, 400, 'bob'); addDesk(b, 401, 'carol');
-}
+const OFFICE = officeDemo();   // the demo's general office VDI: office pools by department (mockProfile.ts)
+if (OFFICE) {
+  // same pool and desktop ids as the research sample, so the sessions and backups below still match
+  const w = addPool('Windows 11 사무용', 'dedicated');
+  w.description = '경영지원 · 영업 · 인사 사무용 데스크톱';
+  addDesk(w, 300, 'alice'); addDesk(w, 301, 'bob'); addDesk(w, 302, 'carol');
+  const d = addPool('개발팀', 'dedicated');
+  d.description = '개발자용 Ubuntu 데스크톱';
+  addDesk(d, 400, 'bob'); addDesk(d, 401, 'dave');
+  const s = addPool('공용 데스크톱', 'reset');
+  s.description = '교대 · 임시 근무자용, 로그아웃하면 처음 상태로';
+  addDesk(s, 303); addDesk(s, 304); addDesk(s, 305);
+  desks.filter((x) => x.pool_id === s.id).forEach((x) => withBase.add(x.id));
+} else {
+  {
+    const a = addPool('공용 LAB A', 'reset');
+    addDesk(a, 300, 'alice'); addDesk(a, 301); addDesk(a, 302);
+    desks.forEach((d) => withBase.add(d.id));   // the sample lab already has its bases
+    const b = addPool('FPGA 빌드 팜', 'buildfarm');
+    addDesk(b, 400, 'bob'); addDesk(b, 401, 'carol');
+  }
 
-{
-  const c = addPool('교육장 A 수업용', 'classroom');
-  addDesk(c, 303); addDesk(c, 304); addDesk(c, 305);
+  {
+    const c = addPool('교육장 A 수업용', 'classroom');
+    addDesk(c, 303); addDesk(c, 304); addDesk(c, 305);
+  }
 }
 
 // LABs: two rooms, their PCs, and a week of sessions (local time, 0 = Monday)
@@ -130,8 +145,8 @@ function addSchedule(lab_id: string, pool: Pool, title: string, weekdays: number
     last_prepared: '', last_finished: '' });
 }
 {
-  const cls = pools.find((p) => p.type === 'classroom')!;
   const reset = pools.find((p) => p.type === 'reset')!;
+  const cls = pools.find((p) => p.type === 'classroom') ?? reset;
   addSchedule('lab_a', cls, '파이썬 데이터 분석', [0, 2], '09:00', '12:00');
   addSchedule('lab_a', cls, 'FPGA 설계 기초', [1, 3], '13:00', '17:00');
   addSchedule('lab_a', reset, '신입 연구원 교육', [4], '10:00', '16:00');
@@ -156,8 +171,11 @@ function labState(labId: string): Pick<Lab, 'current' | 'next'> {
 }
 
 const mockJobs: BackupJob[] = [
-  { id: 'backup-nightly', schedule: '02:00', storage: 'pbs-lab', vmid: '400,401', enabled: 1, mode: 'snapshot',
-    comment: 'vlab-pool:pool_5 FPGA 빌드 팜', 'prune-backups': 'keep-last=7', vlab_pool_id: 'pool_5', vlab_pool: null },
+  OFFICE
+    ? { id: 'backup-nightly', schedule: '02:00', storage: 'pbs-lab', vmid: '300,301,302', enabled: 1, mode: 'snapshot',
+      comment: 'vlab-pool:pool_1 Windows 11 사무용', 'prune-backups': 'keep-last=7', vlab_pool_id: 'pool_1', vlab_pool: null }
+    : { id: 'backup-nightly', schedule: '02:00', storage: 'pbs-lab', vmid: '400,401', enabled: 1, mode: 'snapshot',
+      comment: 'vlab-pool:pool_5 FPGA 빌드 팜', 'prune-backups': 'keep-last=7', vlab_pool_id: 'pool_5', vlab_pool: null },
 ];
 const mockBackups: VmBackup[] = [0, 1, 2].flatMap((k) => [300, 301, 400].map((v) => ({
   volid: `pbs-lab:backup/vm/${v}/${new Date(Date.now() - (k + 1) * 864e5).toISOString().slice(0, 10)}T02:00:00Z`,
@@ -501,12 +519,12 @@ export const mockAdminApi: AdminApi = {
     return delay({
       cluster_id: cid, days, snapshots: days * 288, min_samples: 24, total_vms: 12,
       counts: { grow: 2, reclaim: 2, idle: 1, ok: 6, no_data: 1 },
-      recommendations: [
+      recommendations: (OFFICE ? (r: ReturnType<typeof row>[]) => [...r.slice(2), ...r.slice(0, 2)] : (r: ReturnType<typeof row>[]) => r)([   // office desktops first in the office demo
         row(400, 'vivado-build-01', [71, 96], [78, 94], 16, 64, [{ kind: 'undersized_cpu', current: 16, recommended: 20 }, { kind: 'undersized_mem', current_gb: 64, recommended_gb: 96 }]),
         row(401, 'vivado-build-02', [58, 91], [61, 72], 16, 64, [{ kind: 'undersized_cpu', current: 16, recommended: 20 }]),
         row(300, 'lab-win11-01', [3.1, 17], [21, 34], 8, 16, [{ kind: 'oversized_cpu', current: 8, recommended: 4 }, { kind: 'oversized_mem', current_gb: 16, recommended_gb: 8 }]),
         row(301, 'lab-win11-02', [0.4, 1.8], [12, 19], 4, 8, [{ kind: 'idle' }, { kind: 'oversized_mem', current_gb: 8, recommended_gb: 4 }]),
-      ],
+      ]),
     });
   },
   infra: (cid, range) => {
