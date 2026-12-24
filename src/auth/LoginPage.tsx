@@ -64,7 +64,9 @@ export function LoginPage() {
       if (!r.methods.includes('totp')) { setError(t('login.errWebauthn')); return; }
       setStep('totp');
     } else {
-      setError(ERRORS[r.reason] ? t(ERRORS[r.reason]) : (r.message ?? t('login.errInvalid')));
+      // on the code step the engine answers a wrong code with the same 401 as a wrong password
+      setError(step === 'totp' && r.reason === 'invalid' ? t('login.errCode')
+        : ERRORS[r.reason] ? t(ERRORS[r.reason]) : (r.message ?? t('login.errInvalid')));
     }
   }
 
