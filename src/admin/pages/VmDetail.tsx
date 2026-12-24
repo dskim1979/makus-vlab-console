@@ -154,7 +154,7 @@ export function VmDetail({ deskId, onBack }: { deskId: string; onBack: () => voi
               {sub && <SubDialog title={sub === 'move' ? L('노드 이동', 'Move to node') : L('템플릿 · 삭제', 'Template · delete')} onClose={() => setSub(null)}>
                 {notice?.kind === 'error' && <div className="alert small error" role="alert">{notice.text}</div>}
                 {sub === 'move' ? <MoveTab v={v} onNotice={setNotice} onChanged={(n) => { setSub(null); changed(n); }} />
-                  : <ManageTab v={v} name={v.name} onNotice={setNotice} onGone={(text) => { setSub(null); setNotice({ kind: 'info', text }); onBack(); }} />}
+                  : <ManageTab v={v} name={desk?.name ?? v.name} onNotice={setNotice} onGone={(text) => { setSub(null); setNotice({ kind: 'info', text }); onBack(); }} />}
               </SubDialog>}
             </>
           );
