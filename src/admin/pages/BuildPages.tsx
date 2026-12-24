@@ -123,7 +123,9 @@ function IsoLibrary({ cluster }: { cluster: Cluster }) {
         const pct = (sent / total) * 100;
         patch(id, pct >= 100 ? { percent: 100, phase: 'node', detail: '' } : { percent: pct, detail: `${bytes(sent)} / ${bytes(total)}` });
       }, abort.signal);
-      patch(id, { phase: 'done', percent: 100, detail: '', abort: undefined });
+      // with a task the node is still copying the file in: done only when follow() says so
+      patch(id, r.upid ? { phase: 'running', percent: null, detail: L('노드가 저장하는 중', 'The node is storing it'), abort: undefined }
+        : { phase: 'done', percent: 100, detail: '', abort: undefined });
       isos.reload();
       if (r.upid) void follow(id, r.upid, n);
     } catch (e) {

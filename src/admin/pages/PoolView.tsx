@@ -202,7 +202,7 @@ export function PoolDetailPage({ poolId }: { poolId: string }) {
 }
 
 function Desktops({ pool, list, loaded, usage, joinRows, logonRows, sessions, maxSessions, users, onConsole, onAct }: {
-  pool: Pool; list: AdminDesktop[]; loaded: Parameters<typeof LoadState>[0]['value']; usage: Map<string, AdminDesktop['usage']>;
+  pool: Pool; list: AdminDesktop[]; loaded: ReturnType<typeof useLoad<AdminDesktop[]>>; usage: Map<string, AdminDesktop['usage']>;
   joinRows: Record<string, DomainJoin>; logonRows: Record<string, LogonInstall>; sessions: { desktop_id: string | null; ended_at: string | null }[]; maxSessions: number | null;
   users: AssignableUser[]; onConsole: (d: AdminDesktop) => void; onAct: (fn: () => Promise<unknown>, ok: string) => void;
 }) {
@@ -235,7 +235,7 @@ function Desktops({ pool, list, loaded, usage, joinRows, logonRows, sessions, ma
           </select>
         </span>
       </header>
-      <LoadState value={loaded} retry={() => undefined}>
+      <LoadState value={loaded} retry={loaded.reload}>
         {() => rows.length === 0 ? <p className="muted small">{list.length ? L('조건에 맞는 데스크톱이 없습니다.', 'Nothing matches.') : t('desk.empty')}</p> : (
           <div className="table-scroll">
             <table className="table vt-table">

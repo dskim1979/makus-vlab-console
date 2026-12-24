@@ -230,7 +230,8 @@ export function DeployDialog({ image, onClose, onDone }: { image: GoldenImage; o
           {list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select></label>
       <div className="form-row form-row-wide">
-        <label><span>{L('이름 앞부분', 'Name prefix')}</span><input id="dep-prefix" value={prefix} maxLength={40} placeholder="lab-b" onChange={(e) => setPrefix(e.target.value.trim())} /></label>
+        <label><span>{L('이름 앞부분', 'Name prefix')}</span><input id="dep-prefix" value={prefix} maxLength={41} pattern="[A-Za-z0-9][A-Za-z0-9\-]{0,40}" placeholder="lab-b"
+          title={L('영문 · 숫자 · 하이픈, 영문이나 숫자로 시작', 'Letters, digits and hyphens, starting with a letter or digit')} onChange={(e) => setPrefix(e.target.value.trim())} /></label>
         <label><span>{L('대수', 'Count')}</span><input id="dep-count" type="number" min={1} max={100} value={count} onChange={(e) => setCount(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} /></label>
       </div>
       <p className="muted small">{L(`이름: ${prefix || 'lab-b'}-01, ${prefix || 'lab-b'}-02 …`, `Names: ${prefix || 'lab-b'}-01, ${prefix || 'lab-b'}-02 …`)}</p>

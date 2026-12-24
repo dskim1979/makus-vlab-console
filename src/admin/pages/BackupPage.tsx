@@ -241,7 +241,7 @@ function DesktopBackups({ storages, desktops }: { storages: BackupStorage[]; des
       const code = (e as { body?: { code?: string } }).body?.code;
       if (code === 'IN_USE' && confirm(t('bk.inUse'))) {
         try { await adminApi.restoreBackup(desk.id, volid, true); setNotice({ kind: 'info', text: t('bk.restored') }); }
-        catch (e2) { setNotice({ kind: 'error', text: (e2 as Error).message }); }
+        catch (e2) { setNotice({ kind: 'error', text: vmErrText(e2, L) }); }
       } else if (code !== 'IN_USE') {
         setNotice({ kind: 'error', text: vmErrText(e, L) });
       }
@@ -283,7 +283,7 @@ function DesktopBackups({ storages, desktops }: { storages: BackupStorage[]; des
                         <td className="actions">
                           <button type="button" className="btn-ghost" disabled={busy || r.other_vm} onClick={() => restore(r.volid, r.ctime)}>{t('bk.restore')}</button>
                           <button type="button" className="btn-ghost danger" disabled={busy}
-                            onClick={() => { if (desk && confirm(r.other_vm ? L('예전 VM의 백업입니다. 지울까요? 되돌릴 수 없습니다.', "An earlier VM's backup. Delete it? This cannot be undone.") : t('bk.deleteConfirm'))) run(() => adminApi.deleteBackup(desk.id, r.volid), t('bk.delete')); }}>{t('bk.delete')}</button>
+                            onClick={() => { if (desk && confirm(r.other_vm ? L('예전 VM의 백업입니다. 지울까요? 되돌릴 수 없습니다.', "An earlier VM's backup. Delete it? This cannot be undone.") : t('bk.deleteConfirm'))) run(() => adminApi.deleteBackup(desk.id, r.volid), L('백업을 지웠습니다.', 'Backup deleted.')); }}>{t('bk.delete')}</button>
                         </td>
                       </tr>
                     ))}
