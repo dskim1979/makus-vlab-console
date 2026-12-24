@@ -61,7 +61,7 @@ function Summary({ p, storage }: { p: PoolPolicy; storage: PoolStorage | null })
   const { t } = useI18n();
   const { L } = useL();
   const chips: string[] = [
-    p.protocols.map((x) => (x === 'vnc' ? 'noVNC' : 'SPICE')).join(' · '),
+    p.protocols.map((x) => (x === 'vnc' ? 'noVNC' : x.toUpperCase())).join(' · '),
     `${t('pol.s.clip')}: ${t(`pol.clip.${p.clipboard}` as MessageKey)}`,
     `USB: ${p.usb_redirect ? t('pol.on') : t('pol.offShort')}`,
   ];
