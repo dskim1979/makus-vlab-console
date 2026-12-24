@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ApiError } from '../api/client';
 import { nextApi } from '../api/next';
 import { Icon } from '../components/Icon';
 import { useLoad } from '../components/useLoad';
@@ -31,8 +32,9 @@ export function MyPools({ onOpen }: { onOpen: (desktopId: string) => void }) {
       }
       list.reload();
     } catch (e) {
-      const msg = (e as Error).message;
-      setNote({ id, error: true, text: /FULL/.test(msg) ? L('남은 데스크톱이 없습니다. 관리자에게 문의하세요.', 'No desktop left in this pool. Ask your administrator.') : msg });
+      // the engine says FULL in its code; its message is English text
+      const full = (e as ApiError).code === 'FULL' || (e as Error).message === 'FULL';
+      setNote({ id, error: true, text: full ? L('남은 데스크톱이 없습니다. 관리자에게 문의하세요.', 'No desktop left in this pool. Ask your administrator.') : (e as Error).message });
     } finally { setBusy(null); }
   }
 

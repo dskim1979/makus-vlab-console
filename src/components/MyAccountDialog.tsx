@@ -77,7 +77,9 @@ export function ChangePassword({ onChanged, current: given }: { onChanged: (next
     const missing = policy ? policyProblems(next, policy, L, names) : [];
     if (missing.length) { setError(L(`비밀번호 규칙: ${missing.join(', ')}`, `Password rule: ${missing.join(', ')}`)); return; }
     setBusy(true); setError(null);
-    try { await usersApi.changeMyPassword(given ?? current, next); onChanged(next); } catch (err) { setError(accountErrorText(err, L)); } finally { setBusy(false); }
+    try { await usersApi.changeMyPassword(given ?? current, next); onChanged(next); }
+    catch (err) { setError(authActionError(err, L('현재 비밀번호가 올바르지 않습니다.', 'The current password is wrong.'), L) ?? accountErrorText(err, L)); }
+    finally { setBusy(false); }
   }
   return (
     <form className="form acct-section" onSubmit={submit}>
@@ -130,6 +132,14 @@ function MyNoticeChoices() {
   );
 }
 
+// /api/auth/* answers a wrong password or code with an English 401 and too many tries with a 429
+function authActionError(err: unknown, wrong: string, L: (ko: string, en: string) => string): string | null {
+  const e = err as { status?: number; body?: { code?: string } | null };
+  if (e?.status === 401 && e.body?.code !== 'AUTH_REQUIRED') return wrong;
+  if (e?.status === 429) return L('시도가 너무 많습니다. 잠시 뒤 다시 하세요.', 'Too many tries. Try again in a few minutes.');
+  return null;
+}
+
 function TwoFactor() {
   const { pick } = useI18n();
   const L = (ko: string, en: string) => pick({ ko, en });
@@ -144,7 +154,9 @@ function TwoFactor() {
 
   async function run(fn: () => Promise<void>) {
     setBusy(true); setError(null); setDone(null);
-    try { await fn(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    try { await fn(); } catch (e) {
+      setError(authActionError(e, setup ? L('인증 코드가 올바르지 않습니다.', 'Wrong code.') : L('비밀번호가 올바르지 않습니다.', 'Wrong password.'), L) ?? (e as Error).message);
+    } finally { setBusy(false); }
   }
   const start = (pw?: string) => run(async () => { setSetup(await usersApi.setup2fa(pw)); setCode(''); });
   const reset = () => { setSetup(null); setMode('idle'); setPassword(''); setCode(''); };

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { messages, type Lang, type MessageKey } from './messages';
 
 export type Localized = { ko: string; en: string };
@@ -26,9 +26,11 @@ function initialLang(): Lang {
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
 
+  // index.html says ko; an English browser starts in English, so the page says so from the start
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
-    document.documentElement.lang = l;
     try { localStorage.setItem(STORAGE_KEY, l); } catch { /* per-browser convenience only */ }
   }, []);
 
