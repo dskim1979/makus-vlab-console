@@ -25,3 +25,9 @@ case "$P" in
   *) sed -i "s|return 301 https://\$host\$request_uri;|return 301 https://\$host:${P}\$request_uri;|" /etc/nginx/conf.d/default.conf
      echo "vlab: http redirects to https port ${P}" ;;
 esac
+
+# a host with IPv6 turned off in the kernel (ipv6.disable=1): nginx cannot open [::] and would not start
+if [ ! -f /proc/net/if_inet6 ]; then
+  sed -i '/^[[:space:]]*listen \[::\]:/d' /etc/nginx/conf.d/default.conf
+  echo "vlab: no IPv6 on this host - listening on IPv4 only"
+fi
