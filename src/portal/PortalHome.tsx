@@ -24,6 +24,14 @@ import { closePendingTab, openPendingTab, sendPendingTab } from './pendingTab';
 // noVNC is only loaded when a console is opened
 const ConsoleWindow = lazy(() => import('./ConsoleWindow'));
 
+// reason codes of /connect and 보안 게이트웨이 connect that have their own text
+const CONNECT_ERRORS: Record<string, MessageKey> = {
+  VM_STOPPED: 'portal.err.VM_STOPPED', NO_SPICE: 'portal.err.NO_SPICE', NO_IP: 'portal.err.NO_IP',
+  NO_RDP: 'portal.err.NO_RDP', NO_SSH: 'portal.err.NO_SSH', SSH_OFF: 'portal.err.SSH_OFF',
+  WG_DOWN: 'portal.err.WG_DOWN', WG_OFF: 'portal.err.WG_OFF', RDPGW_OFF: 'portal.err.RDPGW_OFF',
+  POOL_DISABLED: 'portal.err.POOL_DISABLED', network: 'login.errNetwork',
+};
+
 const VIEW_KEY = 'vlab.portal.view';
 function savedView(): 'grid' | 'list' {
   try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
@@ -73,6 +81,13 @@ export function PortalHome() {
     try { localStorage.setItem(VIEW_KEY, v); } catch { /* per-browser convenience only */ }
   }
 
+  // the engine's reason code in the user's language; an unknown one after "could not connect"
+  function connectError(e: unknown): string {
+    const code = (e as { code?: string }).code ?? (e as Error).message;
+    const key = CONNECT_ERRORS[code];
+    return key ? t(key) : `${t('portal.err.generic')}: ${(e as Error).message}`;
+  }
+
   async function connect(d: Desktop, protocol: 'vnc' | 'spice' | 'rdp' | 'wg-rdp' | 'wg-ssh') {
     setBusy(d.id); setError(null); setHint(null);
     if (protocol === 'wg-rdp' || protocol === 'wg-ssh') {
@@ -83,8 +98,7 @@ export function PortalHome() {
         setHint({ id: d.id, text: t('portal.warpgateHint') });
       } catch (e) {
         closePendingTab(tab);
-        const code = (e as { code?: string }).code;
-        setError({ id: d.id, text: code && (code.startsWith('NO_') || code === 'WG_DOWN') ? t(`portal.err.${code}` as MessageKey) : (e as Error).message });
+        setError({ id: d.id, text: connectError(e) });
       } finally { setBusy(null); }
       return;
     }
@@ -123,9 +137,7 @@ export function PortalHome() {
         [4000, 10000, 20000].forEach((ms) => setTimeout(() => desktops.reload(), ms));
         return;
       }
-      if (code === 'NO_IP' || code === 'NO_GATEWAY' || code === 'WG_DOWN' || code === 'RDPGW_OFF') { setError({ id: d.id, text: t(`portal.err.${code}` as MessageKey) }); return; }
-      const known = code === 'VM_STOPPED' || code === 'NO_SPICE';
-      setError({ id: d.id, text: known ? t(`portal.err.${code}` as MessageKey) : `${t('portal.err.generic')}: ${code}` });
+      setError({ id: d.id, text: connectError(e) });
     } finally {
       setBusy(null);
     }
