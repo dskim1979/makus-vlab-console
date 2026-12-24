@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { adminApi } from '../../api/admin';
+import type { ApiError } from '../../api/client';
 import type { AdminDesktop, AssignableUser, ClusterNode, Guest, Pool, PowerAction } from '../../api/types';
 import { HowTo } from '../../components/HowTo';
 import { Icon } from '../../components/Icon';
@@ -80,7 +81,7 @@ export function VmTablePage() {
 }
 
 function VmList({ onOpen }: { onOpen: (id: string) => void }) {
-  const { pick } = useI18n();
+  const { t, pick } = useI18n();
   const L = (ko: string, en: string) => pick({ ko, en });
   const navigate = useNavigate();
   const inv = useLoad(loadInventory);
@@ -183,7 +184,14 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
   function reset(r: Row) {
     if (!window.confirm(L(`'${r.name}'을(를) 기준 스냅샷으로 되돌릴까요? 그 뒤의 변경은 사라집니다.`,
       `Reset '${r.name}' to its base snapshot? Changes since then are lost.`))) return;
-    void each([r], L('초기화', 'Reset'), (x) => adminApi.resetDesktop(x.desk!.id));
+    // someone connected: ask, like the pool page does, instead of showing the engine's English refusal
+    void each([r], L('초기화', 'Reset'), async (x) => {
+      try { await adminApi.resetDesktop(x.desk!.id); } catch (e) {
+        if ((e as ApiError).code !== 'IN_USE') throw e;
+        if (!window.confirm(t('reset.inUse'))) throw new Error(L('접속 중이라 초기화하지 않았습니다.', 'Not reset: someone is connected.'));
+        await adminApi.resetDesktop(x.desk!.id, true);
+      }
+    });
   }
 
   const manage = (r: Row, tab: VmManageTab = 'settings') => r.desk && setManaging({ desk: { id: r.desk.id, name: r.name }, tab });
