@@ -2,6 +2,7 @@
 // (engine or console) or client release, a user of a newer client for this browser's OS than the
 // one they last signed in with. Read once per page load (engine: pegaprox/api/vlab_updates.py).
 import { useEffect, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import { browserOs, isOlder, updatesApi } from '../api/updates';
 import type { MyClient, UpdatesOverview } from '../api/updates';
 
@@ -11,11 +12,16 @@ export type UpdateNotice =
 
 let adminCache: Promise<UpdatesOverview> | null = null;
 let userCache: Promise<MyClient> | null = null;
+let cachedFor: string | undefined;   // the account the answers are of: another signing in here reads again
 
 export function useUpdateNotice(isAdmin: boolean): UpdateNotice | null {
+  const { user } = useAuth();
+  const who = user?.username;
   const [n, setN] = useState<UpdateNotice | null>(null);
   useEffect(() => {
     let live = true;
+    if (cachedFor !== who) { adminCache = null; userCache = null; cachedFor = who; }
+    setN(null);
     if (isAdmin) {
       adminCache ??= updatesApi.overview();
       adminCache.then((d) => {
@@ -32,6 +38,6 @@ export function useUpdateNotice(isAdmin: boolean): UpdateNotice | null {
       userCache.then((c) => { if (live) setN({ kind: 'user', client: c, any: c.update_available }); }).catch(() => { userCache = null; });
     }
     return () => { live = false; };
-  }, [isAdmin]);
+  }, [isAdmin, who]);
   return n;
 }
