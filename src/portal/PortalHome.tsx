@@ -1,6 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { PortalInstallButtons } from '../admin/pages/TerminalEnroll';
-import { api } from '../api/client';
+import { api, endSessionOnLeave } from '../api/client';
 import { storageCodeText } from '../api/storage';
 import { warpgateApi } from '../api/warpgate';
 import type { ClientConfig, Clipboard, Desktop, PowerAction } from '../api/types';
@@ -158,6 +158,18 @@ export function PortalHome() {
       desktops.reload();
     }
   }
+
+  // a console left without its close button (another page, the tab closed) ends its session too
+  const openSession = useRef<string | null>(null);
+  openSession.current = open?.sessionId ?? null;
+  useEffect(() => {
+    const leave = () => { if (openSession.current) { endSessionOnLeave(openSession.current); openSession.current = null; } };
+    window.addEventListener('pagehide', leave);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      if (openSession.current) api.endSession(openSession.current);
+    };
+  }, []);
 
   const close = useCallback(() => {
     setOpen((o) => { if (o) api.endSession(o.sessionId); return null; });
