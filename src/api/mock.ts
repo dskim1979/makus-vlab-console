@@ -1,5 +1,5 @@
 // Fake engine for `npm run dev:mock`: lets the screens run without vlab-engine.
-import { forProfile } from './mockProfile';
+import { forProfile, officeDemo } from './mockProfile';
 import { ApiError, type Api } from './client';
 import type { AuthStatus, Branding, Desktop, Lease, Notice, User, KioskInfo } from './types';
 import { mockDeskWork, mockLeaseExtras } from './mockWork';
@@ -28,7 +28,7 @@ let setupAdmin = '';
 export const mockMustChange = new Set<string>(['newbie']);
 export const mockWhoAmI = () => current?.username ?? '';
 
-const desktops: Desktop[] = [
+const researchDesktops: Desktop[] = [
   { id: 'd1', name: 'vivado-build-01', pool: 'FPGA 빌드 팜', state: 'ready', os: 'Rocky Linux 9', spec: { cpu: 16, memory_gb: 64 }, protocols: ['spice', 'vnc'], resources: [{ kind: 'card', name: 'Alveo U250 #2' }], pool_type: 'buildfarm', last_connected: new Date(Date.now() - 3 * 864e5).toISOString(),
     policy: { clipboard: 'both', allow_power: true, start_on_connect: true, screen_thumbnail: true },   // the build farm turned it on
     storage: { kind: 'nfs', data_on_nas_only: false, ok: true, code: 'OK', warnings: [], folders: {
@@ -43,6 +43,23 @@ const desktops: Desktop[] = [
       home: { linux: '/nas/home/alice', windows: 'H:\\', nas: '\\\\nas01.lab.local\\lab\\home\\alice', folder: 'home/alice', quota_gb: 20 } } } },
 ];
 
+// the general office VDI demo (the demo build's default): a Windows 11 office desktop first, a
+// department's, a shared one that resets, then a developer's Ubuntu
+const ago = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
+const officeSmb = (user: string, resets = false) => ({ kind: 'smb' as const, data_on_nas_only: resets, ok: true, code: 'OK', warnings: [], folders: {
+  home: { linux: `/nas/home/${user}`, windows: 'H:\\', nas: `\\\\fs01.corp.local\\home\\${user}`, folder: `home/${user}`, quota_gb: 50 } } });
+const officeDesktops: Desktop[] = [
+  { id: 'd4', name: 'office-win11-03', pool: 'Windows 11 사무용', state: 'ready', os: 'Windows 11', spec: { cpu: 4, memory_gb: 16 }, protocols: ['rdp', 'spice', 'vnc'], pool_type: 'dedicated',
+    policy: { clipboard: 'both', allow_power: true, start_on_connect: true, desktop_files: 'both', screen_thumbnail: true }, last_connected: ago(18), storage: officeSmb('alice') },
+  { id: 'd2', name: 'office-win11-12', pool: '영업팀', state: 'in_use', os: 'Windows 11', spec: { cpu: 4, memory_gb: 8 }, protocols: ['rdp', 'spice', 'vnc'], pool_type: 'dedicated',
+    policy: { clipboard: 'both', allow_power: true, start_on_connect: true }, last_connected: ago(2), storage: officeSmb('alice') },
+  { id: 'd3', name: 'shared-win11-07', pool: '공용 데스크톱', state: 'stopped', os: 'Windows 11', spec: { cpu: 4, memory_gb: 8 }, protocols: ['rdp', 'spice', 'vnc'], pool_type: 'reset', last_connected: null,
+    policy: { clipboard: 'to_desktop', allow_power: false, start_on_connect: true }, storage: { ...officeSmb('alice', true), ok: null, code: '' } },
+  { id: 'd1', name: 'dev-ubuntu-01', pool: '개발팀', state: 'ready', os: 'Ubuntu 22.04', spec: { cpu: 8, memory_gb: 16 }, protocols: ['spice', 'vnc', 'rdp'], pool_type: 'dedicated',
+    policy: { clipboard: 'both', allow_power: true, start_on_connect: true, screen_thumbnail: true }, last_connected: ago(72) },
+];
+const desktops: Desktop[] = officeDemo() ? officeDesktops : researchDesktops;
+
 // A sample "screen" for the card (the engine sends a PNG of the VM's console). A Windows
 // desktop shows its lock screen, as one used over RDP does on the real console.
 function mockScreen(d: Desktop): string {
@@ -54,8 +71,10 @@ function mockScreen(d: Desktop): string {
 <text x="240" y="118" font-family="Segoe UI, sans-serif" font-size="58" font-weight="300" fill="#fff" text-anchor="middle">${time}</text>
 <text x="240" y="146" font-family="Segoe UI, sans-serif" font-size="14" fill="#e6f0ff" text-anchor="middle">${d.name}</text></svg>`;
   }
-  const lines = ['$ source /tools/Xilinx/Vivado/2024.2/settings64.sh', '$ vivado -mode batch -source build.tcl',
-    'INFO: [Synth 8-7079] Multithreading enabled', 'INFO: [Place 30-611] Placer completed', 'Phase 4 Router  | Checksum: 7f3a91c2', '$ _'];
+  const lines = officeDemo()
+    ? ['$ cd ~/work/intranet', '$ git pull', 'Already up to date.', '$ npm run build', '✓ built in 4.21s', '$ _']
+    : ['$ source /tools/Xilinx/Vivado/2024.2/settings64.sh', '$ vivado -mode batch -source build.tcl',
+      'INFO: [Synth 8-7079] Multithreading enabled', 'INFO: [Place 30-611] Placer completed', 'Phase 4 Router  | Checksum: 7f3a91c2', '$ _'];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270"><rect width="480" height="270" fill="#2c3e50"/>
 <rect width="480" height="18" fill="#1b2631"/><text x="10" y="13" font-family="sans-serif" font-size="10" fill="#cfd8e3">Activities</text>
 <text x="470" y="13" font-family="sans-serif" font-size="10" fill="#cfd8e3" text-anchor="end">${time}</text>

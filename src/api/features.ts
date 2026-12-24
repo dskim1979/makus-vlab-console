@@ -1,6 +1,7 @@
 // The site profile and its feature groups (makus-vlab pegaprox/vlab/features.py):
 // GET /api/vlab/features, PUT /api/vlab/admin/features.
 import { ApiError, isMock, request } from './client';
+import { DEMO_DEFAULT, isDemo } from './mockProfile';
 
 export type FeatureGroup = 'lab' | 'signup' | 'org' | 'external' | 'data' | 'ha' | 'fpga' | 'gpuai';
 export type SiteProfile = 'general' | 'small_lab' | 'university' | 'research';
@@ -39,7 +40,9 @@ function mockRead(): Features {
     const raw = localStorage.getItem(MOCK_KEY);
     if (raw) return JSON.parse(raw) as Features;
   } catch { /* private window */ }
-  return { profile: null, groups: [...ALL_GROUPS], chosen: true };   // the demo shows everything
+  // the demo build opens on the general office VDI; the dev mock (README screens) shows everything
+  if (isDemo) return { ...DEMO_DEFAULT, profile: 'general', groups: [...DEMO_DEFAULT.groups] as FeatureGroup[] };
+  return { profile: null, groups: [...ALL_GROUPS], chosen: true };
 }
 
 export const featuresApi = {

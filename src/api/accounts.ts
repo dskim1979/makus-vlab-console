@@ -2,6 +2,7 @@
 // reset by mail, the mail check of a sign-up, bulk import from CSV, account expiry and the terms /
 // privacy consent. The sign-up routes and the review are in api/next.ts.
 import { ApiError, isMock, request } from './client';
+import { forProfile } from './mockProfile';
 import { mockWhoAmI } from './mock';
 import { mockDisabledUsers, mockUsers } from './mockAdmin';
 import { mockExpiry, mockMemberOf, mockNextDeps, mockSignupState } from './next';
@@ -90,7 +91,7 @@ export function downloadText(name: string, text: string, type = 'text/csv;charse
 
 // --- mock mode -------------------------------------------------------------------------------
 
-const delay = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 120));
+const delay = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(forProfile(v)), 120));
 const fail = (status: number, msg: string, code?: string) => Promise.reject(new ApiError(status, msg, code ? { error: msg, code } : undefined));
 const now = () => new Date().toISOString().slice(0, 19);
 // the mock site runs the bundled directory: one password for the portal and the desktops
