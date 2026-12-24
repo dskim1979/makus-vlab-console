@@ -8,7 +8,13 @@ cd "$(dirname "$0")"
 ENV_FILE=.env
 YES=0; [ "${1:-}" = "--yes" ] && YES=1
 
-touch "$ENV_FILE"
+# .env holds passwords and keys (Warpgate, rdpgw, the domain): readable by its owner only. Made under
+# sudo, it belongs to the user who ran sudo, so docker compose works for them without sudo too.
+if [ ! -e "$ENV_FILE" ]; then
+  (umask 077; : > "$ENV_FILE")
+  [ -z "${SUDO_UID:-}" ] || chown "$SUDO_UID:${SUDO_GID:-$SUDO_UID}" "$ENV_FILE" 2>/dev/null || true
+fi
+chmod go-rwx "$ENV_FILE" 2>/dev/null || true
 get() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n1; }
 put() {   # put KEY VALUE: replace the line or add it
   if grep -q "^$1=" "$ENV_FILE"; then sed -i "s|^$1=.*|$1=$2|" "$ENV_FILE"; else printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"; fi
