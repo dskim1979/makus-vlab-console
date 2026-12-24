@@ -76,13 +76,15 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
   const [tpl, setTpl] = useState<Template | null>(null);
   const [count, setCount] = useState(10);
   const [prefix, setPrefix] = useState(slug(pool.name));
+  // preselect the template once its list is in (not on every render: that undid the admin's own pick)
+  const tplList = templates.state === 'ok' ? templates.data : null;
   useEffect(() => {
-    if (templateVmid !== undefined && templates.state === 'ok') {
-      const x = templates.data.find((y) => y.vmid === templateVmid) ?? null;
+    if (templateVmid !== undefined && tplList) {
+      const x = tplList.find((y) => y.vmid === templateVmid) ?? null;
       setTpl(x);
       if (x?.type === 'lxc') setFull(true);
     }
-  }, [templates, templateVmid]);
+  }, [tplList, templateVmid]);
   const [full, setFull] = useState(defaultFull);
   const [start, setStart] = useState('');
   const [busy, setBusy] = useState(false);
@@ -149,7 +151,7 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
         </label>
         <label>
           <span>{t('clone.prefix')}</span>
-          <input required pattern="[A-Za-z0-9][A-Za-z0-9-]{0,40}" value={prefix} onChange={(e) => setPrefix(e.target.value)} />
+          <input required pattern="[A-Za-z0-9][A-Za-z0-9\-]{0,40}" value={prefix} onChange={(e) => setPrefix(e.target.value)} />
         </label>
       </div>
       <small className="muted">{t('clone.prefixHint')}</small>

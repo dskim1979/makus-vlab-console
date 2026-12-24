@@ -171,5 +171,16 @@ const realApi = {
 
 export type Api = typeof realApi;
 
+// the page is going away (tab closed, reloaded) with a console open: a keepalive request still
+// reaches the engine after the page is gone, so the session does not stay open
+export function endSessionOnLeave(sessionId: string) {
+  if (isMock) return;
+  try {
+    void fetch(`/api/vlab/sessions/${encodeURIComponent(sessionId)}/end`, {
+      method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    }).catch(() => undefined);
+  } catch { /* best effort */ }
+}
+
 export const isMock = import.meta.env.VITE_MOCK === '1';
 export const api: Api = isMock ? mockApi : realApi;

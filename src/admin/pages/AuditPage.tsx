@@ -16,7 +16,8 @@ export function AuditPage() {
   const q0 = params.get('q') || undefined;   // e.g. a pool page's 전체 보기
   const [draft, setDraft] = useState<AuditQuery>({ vlab_only: true, q: q0 });
   const [query, setQuery] = useState<AuditQuery>({ vlab_only: true, offset: 0, limit: PAGE, q: q0 });
-  const log = useLoad(useCallback(() => adminApi.audit(query), [query]), [query]);
+  // the engine compares the to-date with the entry's full timestamp: a bare date would leave its own day out
+  const log = useLoad(useCallback(() => adminApi.audit(query.date_to ? { ...query, date_to: `${query.date_to}T23:59:59.999999` } : query), [query]), [query]);
 
   const fmt = (iso: string) => new Date(iso).toLocaleString(lang === 'ko' ? 'ko-KR' : 'en-US',
     { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });

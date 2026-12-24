@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 # MOAVI Desk install: asks the address, the ports and the bundled domain, writes them to .env beside
 # this file and starts it (docker compose up -d --build). Run it again to change the address or the
-# ports; the domain is fixed once the bundled DC has made it (the vlab_vlab-directory volume exists).
+# ports; the domain is fixed once the bundled DC has made it (its database is in vlab_vlab-directory).
 # Other .env lines are kept as they are. Non-interactive: ./install.sh --yes takes the defaults / .env.
 set -euo pipefail
 cd "$(dirname "$0")"
 ENV_FILE=.env
 YES=0; [ "${1:-}" = "--yes" ] && YES=1
 
-touch "$ENV_FILE"
+# .env holds passwords and keys (Warpgate, rdpgw, the domain): readable by its owner only. Made under
+# sudo, it belongs to the user who ran sudo, so docker compose works for them without sudo too.
+if [ ! -e "$ENV_FILE" ]; then
+  (umask 077; : > "$ENV_FILE")
+  [ -z "${SUDO_UID:-}" ] || chown "$SUDO_UID:${SUDO_GID:-$SUDO_UID}" "$ENV_FILE" 2>/dev/null || true
+fi
+chmod go-rwx "$ENV_FILE" 2>/dev/null || true
 get() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n1; }
 put() {   # put KEY VALUE: replace the line or add it
   if grep -q "^$1=" "$ENV_FILE"; then sed -i "s|^$1=.*|$1=$2|" "$ENV_FILE"; else printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"; fi
@@ -46,8 +52,23 @@ while :; do
   echo "  다시 입력하세요:$bad"
   [ "$YES" = 1 ] && exit 1
 done
+# Has the bundled DC made its domain? compose makes the vlab-directory volume at every start, the
+# directory on or off, so the volume alone says nothing: look for the domain database in it. When it
+# cannot be looked at (neither image is here), count it as made - the safe side.
+MADE=0
+if docker volume inspect vlab_vlab-directory >/dev/null 2>&1; then
+  MADE=1
+  d_img=$(get VLAB_DIRECTORY_IMAGE); c_img=$(get VLAB_CONSOLE_IMAGE)
+  for img in "${d_img:-vlab-directory:dev}" "${c_img:-vlab-console:dev}"; do
+    rc=0
+    docker run --rm --pull=never --network none --entrypoint test -v vlab_vlab-directory:/v:ro "$img" \
+      -e /v/private/sam.ldb >/dev/null 2>&1 || rc=$?
+    [ "$rc" = 0 ] && break
+    [ "$rc" = 1 ] && { MADE=0; break; }
+  done
+fi
 OLD_HTTP=$(get VLAB_HTTP_PORT); OLD_HTTP=${OLD_HTTP:-80}
-if [ "$HTTP" != "$OLD_HTTP" ] && docker volume inspect vlab_vlab-directory >/dev/null 2>&1; then
+if [ "$HTTP" != "$OLD_HTTP" ] && [ "$MADE" = 1 ]; then
   echo "  주의: 내장 도메인의 로그인 인증서에는 HTTP 포트 $OLD_HTTP 이 들어 있습니다."
   echo "  바꾸면 데스크톱 자동 로그인이 멈출 수 있습니다. 바꾸지 않으려면 n 을 입력하세요."
   if [ "$YES" = 1 ]; then HTTP=$OLD_HTTP; else
@@ -61,8 +82,6 @@ DIR_ON=$(get VLAB_DIRECTORY); DIR_ON=${DIR_ON:-0}
 REALM=$(get VLAB_DIRECTORY_REALM); REALM=${REALM:-moavi.lan}
 NETBIOS=$(get VLAB_DIRECTORY_DOMAIN)
 DCIP=$(get VLAB_DIRECTORY_IP)
-MADE=0
-docker volume inspect vlab_vlab-directory >/dev/null 2>&1 && MADE=1
 
 echo
 if [ "$MADE" = 1 ]; then
