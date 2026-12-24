@@ -59,7 +59,9 @@ export function LoginPage() {
       setStep('change');   // the session is there, but an admin asked for a new password first
     } else if (r.kind === 'ok') {
       signedIn(r.user);
-      navigate(next ?? (r.user.role === 'admin' ? '/admin' : '/'), { replace: true });
+      // the page before a sign-out may be an admin's: someone else signing in here starts at home
+      const admin = r.user.role === 'admin';
+      navigate(next && (admin || !next.startsWith('/admin')) ? next : admin ? '/admin' : '/', { replace: true });
     } else if (r.kind === 'second_factor') {
       if (!r.methods.includes('totp')) { setError(t('login.errWebauthn')); return; }
       setStep('totp');
