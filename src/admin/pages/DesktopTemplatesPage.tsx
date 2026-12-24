@@ -117,7 +117,9 @@ function DesktopTemplates({ cluster }: { cluster: Cluster }) {
                         {(b.status === 'running' || b.status === 'queued') && (
                           <button type="button" className="btn-ghost small-btn danger" onClick={async () => {
                             if (!confirm(L(`'${b.name}' 만들기를 멈출까요? 지금 단계가 끝나면 멈추고, VM은 확인할 수 있게 남겨 둡니다.`, `Stop building '${b.name}'? It stops after the current step; the VM is kept.`))) return;
-                            await desktplApi.cancel(b.id); data.reload();
+                            setScreenErr(null);
+                            try { await desktplApi.cancel(b.id); } catch (e) { setScreenErr((e as Error).message); }
+                            data.reload();
                           }}>{L('멈추기', 'Stop')}</button>)}
                       </td>
                     </tr>))}</tbody>
