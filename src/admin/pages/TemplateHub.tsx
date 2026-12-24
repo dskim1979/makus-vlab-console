@@ -96,7 +96,7 @@ export function TemplateHubPage() {
 
 // the dialogs a row or the detail page opens, in one place
 function useActions(inv: Inv, reload: () => void, setNotice: (n: Notice | null) => void) {
-  const { pick } = useI18n();
+  const { t, pick } = useI18n();
   const L = (ko: string, en: string) => pick({ ko, en });
   const [dlg, setDlg] = useState<null | { t: 'add' } | { t: 'version' | 'deploy'; g: GoldenImage } | { t: 'clone'; r: Row }
     | { t: 'roll'; g: GoldenImage; pool_id: string; pool: string; outdated: number }>(null);
@@ -114,7 +114,12 @@ function useActions(inv: Inv, reload: () => void, setNotice: (n: Notice | null) 
     : dlg.t === 'roll' ? <RolloutDialog target={{ image: dlg.g, pool_id: dlg.pool_id, pool: dlg.pool, outdated: dlg.outdated }} onClose={close} onDone={rolled} />
     : dlg.t === 'clone' ? <CloneDialog pools={inv.pools.filter((p) => p.cluster_id === dlg.r.clusterId)} templateVmid={dlg.r.vmid} defaultFull={dlg.r.linked === false}
       onClose={close} onDone={(n) => { close(); reload(); setNotice(n); }} /> : null;
-  return { open: setDlg, view };
+  // cloning needs a pool on the template's cluster to put the desktops in (CloneDialog has none to show otherwise)
+  const open = (d: typeof dlg) => {
+    if (d?.t === 'clone' && !inv.pools.some((p) => p.cluster_id === d.r.clusterId)) { setNotice({ kind: 'error', text: t('tpl.noPools') }); return; }
+    setDlg(d);
+  };
+  return { open, view };
 }
 
 function TemplateList({ inv, reload, onOpen }: { inv: Inv; reload: () => void; onOpen: (key: string) => void }) {
