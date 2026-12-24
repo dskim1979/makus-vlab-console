@@ -43,6 +43,8 @@ export function PortalHome() {
   const { t, lang, pick } = useI18n();
   const { user } = useAuth();
   const desktops = useLoad(api.myDesktops);
+  const shown = useRef(false);
+  shown.current = desktops.state === 'ok';
   // keep the cards live, like a VDI client: every 10 s while the tab is visible, and at once on return
   useEffect(() => {
     let timer: number | undefined;
@@ -50,9 +52,12 @@ export function PortalHome() {
       window.clearInterval(timer);
       timer = undefined;
       if (document.visibilityState !== 'visible') return;
-      timer = window.setInterval(() => desktops.reload(), 10_000);
+      timer = window.setInterval(look, 10_000);
     };
-    const back = () => { if (document.visibilityState === 'visible') desktops.reload(); start(); };
+    // quiet re-reads while the cards are there: a failed one (a network blip) keeps them instead of
+    // an error in their place; after a failed load, a full one again
+    const look = () => (shown.current ? desktops.refresh() : desktops.reload());
+    const back = () => { if (document.visibilityState === 'visible') look(); start(); };
     start();
     document.addEventListener('visibilitychange', back);
     window.addEventListener('focus', back);
@@ -61,7 +66,7 @@ export function PortalHome() {
       document.removeEventListener('visibilitychange', back);
       window.removeEventListener('focus', back);
     };
-  }, [desktops.reload]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [desktops.refresh, desktops.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   const [view, setView] = useState<'grid' | 'list'>(savedView);
   const [help, setHelp] = useState(false);
   const [client, setClient] = useState<ClientConfig | null>(null);
