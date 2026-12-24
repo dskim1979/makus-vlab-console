@@ -151,7 +151,7 @@ export function CloneDialog({ pool: fixed, pools, templateVmid, defaultFull = fa
         </label>
         <label>
           <span>{t('clone.prefix')}</span>
-          <input required pattern="[A-Za-z0-9][A-Za-z0-9-]{0,40}" value={prefix} onChange={(e) => setPrefix(e.target.value)} />
+          <input required pattern="[A-Za-z0-9][A-Za-z0-9\-]{0,40}" value={prefix} onChange={(e) => setPrefix(e.target.value)} />
         </label>
       </div>
       <small className="muted">{t('clone.prefixHint')}</small>
