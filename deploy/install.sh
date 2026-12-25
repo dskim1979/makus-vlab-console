@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # MOAVI Desk install: asks the address, the ports and the bundled domain, writes them to .env beside
-# this file and starts it (docker compose up -d --build). Run it again to change the address or the
+# this file and starts it (docker compose up -d, with --build when the source is beside it). Run it again to change the address or the
 # ports; the domain is fixed once the bundled DC has made it (its database is in vlab_vlab-directory).
 # Other .env lines are kept as they are. Non-interactive: ./install.sh --yes takes the defaults / .env.
 set -euo pipefail
@@ -148,6 +148,12 @@ if [ "$DIR_ON" = 1 ] && [ "$MADE" = 0 ]; then
 fi
 echo ".env 에 저장했습니다."
 
-docker compose up -d --build
+# Build from source only when the engine source sits beside this repo and no ready-made images are set
+# in .env (VLAB_ENGINE_IMAGE / VLAB_CONSOLE_IMAGE): a server installed from images has nothing to build.
+if [ -d ../../makus-vlab ] && [ -z "$(get VLAB_ENGINE_IMAGE)" ] && [ -z "$(get VLAB_CONSOLE_IMAGE)" ]; then
+  docker compose up -d --build
+else
+  docker compose up -d
+fi
 echo
 echo "완료: $url 로 접속합니다. 설정한 값은 콘솔의 운영 > 플랫폼 설정 > 설치 정보에서 봅니다."
