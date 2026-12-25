@@ -16,6 +16,15 @@ export function NtpPage() {
 
 const sec = (x: number) => `${x > 0 ? '+' : ''}${Math.abs(x) < 10 ? x.toFixed(2) : x.toFixed(0)}`;
 
+const FAIL_KO: Record<string, string> = {
+  NO_AGENT: '게스트 에이전트가 응답하지 않습니다(qemu-guest-agent 설치, VM 옵션 agent 켜기).',
+  AGENT_EXEC_DISABLED: '게스트 에이전트의 명령 실행이 꺼져 있습니다.',
+  AGENT_ERROR: '게스트 에이전트 명령이 실패했습니다.',
+  TIMEOUT: '시간 안에 답이 없습니다. 잠시 뒤 다시 시도합니다.',
+  CONFIG_FAILED: 'VM 안에서 시간 설정을 바꾸지 못했습니다.',
+  NO_TOOLS: 'VM에 시간 동기화 프로그램(chrony · systemd-timesyncd)이 없습니다.',
+};
+
 function NtpView({ v, reload }: { v: NtpStatus; reload: () => void }) {
   const { pick } = useI18n();
   const L = (ko: string, en: string) => pick({ ko, en });
@@ -162,7 +171,7 @@ function NtpView({ v, reload }: { v: NtpStatus; reload: () => void }) {
                     {v.failed.map((f) => (
                       <tr key={f.id}>
                         <td>{f.name} <span className="muted">{f.vmid}</span></td>
-                        <td><span className="vt-st vt-st-error">{f.code}</span> {f.detail}</td>
+                        <td><span className="vt-st vt-st-error">{f.code}</span> {L(FAIL_KO[f.code] ?? f.detail, f.detail)}</td>
                       </tr>
                     ))}
                   </tbody>
