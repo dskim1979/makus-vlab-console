@@ -104,7 +104,7 @@ export function MaintenancePage() {
                 <li>{L('VM은 목록 순서대로 차례가 옵니다. 시간이 끝나면 남은 VM은 건너뛰고, 도는 검사는 멈춥니다. 설치 중인 업데이트는 끝까지 둡니다.', 'VMs go in list order. At the end time the rest are skipped and running scans stop; an update install is left to finish.')}</li>
                 <li>{L('사용 중 = 화면 앞에 있거나 RDP가 연결된 Windows 세션. 연결만 끊긴 세션은 사용 중이 아니지만, 재시작은 그 세션이 로그아웃할 때까지 기다립니다. 미루기는 시간 안에서 다시 시도합니다.', 'In use = an active Windows session (at the screen or a live RDP connection). A disconnected session is not, but a restart waits for it to sign out. Put off retries within the window.')}</li>
                 <li>{L('업데이트는 Windows Update API(COM)로 설치합니다(PSWindowsUpdate 불필요). 검사는 Microsoft Defender(Start-MpScan)입니다.', 'Updates go through the Windows Update API (COM, no PSWindowsUpdate); scans through Microsoft Defender (Start-MpScan).')}</li>
-                <li>{L('게스트 에이전트(qemu-guest-agent)가 도는 Windows VM만 대상입니다. 시각은 서버 시각 기준입니다', 'Only Windows VMs with the guest agent running. Times are the server\'s')} ({when(d.server_time)}).</li>
+                <li>{L('게스트 에이전트(qemu-guest-agent)가 도는 Windows VM만 대상입니다. 시각은 서버 시각 기준입니다', 'Only Windows VMs with the guest agent running. Times are the server\'s')} ({when(d.server_time)}{d.server_zone ? `, ${d.server_zone}` : ''}).</li>
               </ul>
             </HowTo>
             <div className="toolbar">
