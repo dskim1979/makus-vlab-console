@@ -433,18 +433,28 @@ print(' '.join(ok) if ok else 'none')
 PY
 }
 
-chrony_stop() {
-    if [ -s "$CHRONY_PID" ]; then
-        kill "$(cat "$CHRONY_PID")" 2>/dev/null || true
-        i=0
-        while [ $i -lt 20 ] && kill -0 "$(cat "$CHRONY_PID" 2>/dev/null)" 2>/dev/null; do i=$((i + 1)); sleep 0.5; done
-    fi
+alive() {   # alive <pid>: running, not a zombie (samba as PID 1 never reaps what it did not start)
+    [ -n "$1" ] && [ -r "/proc/$1/stat" ] && ! grep -q ') Z ' "/proc/$1/stat" 2>/dev/null
 }
 
-chrony_up() {   # chronyd [-x] started and still running two seconds later
-    chronyd "$@" -f "$CHRONY_CONF" || return 1
+chrony_stop() {
+    p=$(cat "$CHRONY_PID" 2>/dev/null || true)
+    if [ -n "$p" ]; then
+        kill "$p" 2>/dev/null || true
+        i=0
+        while [ $i -lt 20 ] && alive "$p"; do i=$((i + 1)); sleep 0.5; done
+    fi
+    rm -f "$CHRONY_PID"   # a stale pid file (a zombie's) stops the next chronyd from starting
+}
+
+CHRONY_ERR=''
+chrony_up() {   # chronyd [-x] started and still running two seconds later; its error in CHRONY_ERR
+    rm -f "$CHRONY_PID"
+    CHRONY_ERR=$(chronyd "$@" -f "$CHRONY_CONF" 2>&1) || { CHRONY_ERR=${CHRONY_ERR:-chronyd exited}; return 1; }
     sleep 2
-    [ -s "$CHRONY_PID" ] && kill -0 "$(cat "$CHRONY_PID")" 2>/dev/null
+    alive "$(cat "$CHRONY_PID" 2>/dev/null)" && return 0
+    CHRONY_ERR=${CHRONY_ERR:-chronyd stopped right after starting}
+    return 1
 }
 
 chrony_start() {   # chrony_start "<servers>": sets NTP_MODE serve | discipline | fallback
@@ -459,8 +469,9 @@ chrony_start() {   # chrony_start "<servers>": sets NTP_MODE serve | discipline 
         NTP_MODE=discipline
         return 0
     fi
-    # no SYS_TIME (an older docker-compose.yml): the local clock only, never set
-    log "NTP: chronyd may not set the clock here (cap_add SYS_TIME missing?) - serving the host's clock, not following $1"
+    # could not set the clock (no SYS_TIME: an older docker-compose.yml) or another start error:
+    # the local clock only, never set - and the reason in the log
+    log "NTP: chronyd did not start to follow $1 ($(printf %s "$CHRONY_ERR" | tr '\n' ' ' | cut -c1-200)) - serving the host's clock"
     chrony_stop
     ntp_conf ""
     NTP_MODE=fallback
@@ -503,7 +514,7 @@ if command -v chronyd >/dev/null 2>&1; then
     chgrp _chrony "$SIGND" 2>/dev/null && chmod 750 "$SIGND"
     mkdir -p /run/chrony /var/lib/chrony
     ntp_conf ""
-    chronyd -x -f "$CHRONY_CONF" && log "NTP on 123/udp (signed for domain members)" || log "NTP not started"
+    chrony_up -x && log "NTP on 123/udp (signed for domain members)" || log "NTP not started: $CHRONY_ERR"
     ( set +e; ntp_follow ) &
 fi
 

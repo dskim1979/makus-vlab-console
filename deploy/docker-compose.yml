@@ -162,6 +162,7 @@ services:
     # chrony sets the host's clock from the console's NTP servers (one clock for Kerberos, the engine and
     # the desktops); without NTP servers it never touches it
     cap_add: [SYS_TIME]
+    init: true        # an init as PID 1 reaps chronyd after a restart (samba does not)
     environment:
       VLAB_DIRECTORY_REALM: ${VLAB_DIRECTORY_REALM:-moavi.lan}          # DNS name of the domain
       VLAB_DIRECTORY_DOMAIN: ${VLAB_DIRECTORY_DOMAIN:-MOAVI}            # NetBIOS name (MOAVI\alice)

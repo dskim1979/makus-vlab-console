@@ -8,7 +8,7 @@ export type NtpDc = {
   on: boolean; address: string; servers: string[];
   // off: no bundled DC · unknown: no state yet · stale: the DC has not written for 5 minutes
   // host: serving the host's clock (no servers) · synced / unsynced: following the servers or not yet
-  // fallback: servers set, but chrony may not set the clock (cap_add SYS_TIME missing): the host's clock as it is
+  // fallback: servers set, but chronyd could not follow them (no SYS_TIME, or a start error in the DC log): the host's clock as it is
   state: 'off' | 'unknown' | 'stale' | 'host' | 'synced' | 'unsynced' | 'fallback';
   mode: '' | 'serve' | 'discipline' | 'fallback';
   source: string; offset: number | null; stratum: number | null; at: number | null;

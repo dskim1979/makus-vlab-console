@@ -51,7 +51,7 @@ function NtpView({ v, reload }: { v: NtpStatus; reload: () => void }) {
   const dcText: Record<NtpStatus['dc']['state'], string> = {
     off: L('안 씀', 'Off'), unknown: L('상태 모름', 'Unknown'), stale: L('5분 넘게 소식 없음', 'No word for 5 minutes'),
     host: L('서버 시계 사용', 'Host clock'), synced: L('동기화됨', 'In sync'), unsynced: L('동기화 안 됨', 'Not in sync'),
-    fallback: L('시계 설정 권한 없음', 'May not set the clock'),
+    fallback: L('시계 맞추기 실패', 'Could not set the clock'),
   };
   const dcBad = dc.on && on && dc.state !== 'synced';
   const d = v.desktops;
@@ -86,8 +86,8 @@ function NtpView({ v, reload }: { v: NtpStatus; reload: () => void }) {
             <ul>
               <li>{L('내장 DC를 쓰면 DC가 이 서버로 MOAVI 서버(호스트)의 시계를 맞추고 그 시계를 데스크톱에 알려 줍니다. 로그인(Kerberos)·엔진·데스크톱이 모두 같은 시계를 씁니다. 서버에 닿지 못하면 지금 시계를 계속 알려 줍니다.',
                 'With the bundled DC, the DC sets the MOAVI host clock from these servers and serves it to desktops: sign-in (Kerberos), the engine and desktops share one clock. If the servers are away it keeps serving the clock as it is.')}</li>
-              <li>{L('DC 상태가 \'시계 설정 권한 없음\'이면 docker-compose.yml의 vlab-directory에 cap_add: [SYS_TIME]이 없는 것입니다. 새 compose 파일로 다시 시작하세요.',
-                'DC state "May not set the clock": vlab-directory lacks cap_add: [SYS_TIME] in docker-compose.yml. Restart with the new compose file.')}</li>
+              <li>{L('DC 상태가 \'시계 맞추기 실패\'면 DC 로그(docker compose logs vlab-directory)에 이유가 있습니다. 대개 docker-compose.yml의 vlab-directory에 cap_add: [SYS_TIME]이 없는 경우로, 새 compose 파일로 다시 시작하세요.',
+                'DC state "Could not set the clock": the reason is in the DC log (docker compose logs vlab-directory). Usually vlab-directory lacks cap_add: [SYS_TIME] in docker-compose.yml: restart with the new compose file.')}</li>
               <li>{L('install.sh에서 정한 서버는 호스트의 시간 서비스(chrony 또는 systemd-timesyncd)에도 들어갑니다. 여기서 나중에 바꾸면 DC가 시계를 맞추지만, 호스트 서비스는 예전 서버를 봅니다. install.sh를 다시 실행하거나 호스트에도 같은 서버를 넣으세요.',
                 'Servers given to install.sh also go to the host time service (chrony or systemd-timesyncd). Changed here later, the DC sets the clock but the host service still points at the old ones: run install.sh again or set the same servers on the host.')}</li>
               <li>{L('내장 DC를 안 쓰면 MOAVI 서버(호스트) 시계는 보여 주기만 합니다. 호스트도 같은 NTP 서버로 맞춰 두세요.',
