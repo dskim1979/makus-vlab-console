@@ -475,4 +475,5 @@ export type InstallInfo = {
   ports: { https: number; http: number };
   warpgate: { on: boolean; http: number; rdp: number; ssh: number; vnc: number };
   directory: { on: boolean; realm: string; domain: string; fqdn: string; ip: string };
+  ntp_servers?: string[];   // 플랫폼 설정 > 시간 동기화 (install.sh's VLAB_NTP_SERVERS until it is saved there)
 };

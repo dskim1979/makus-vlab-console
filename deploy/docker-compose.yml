@@ -62,6 +62,7 @@ services:
       VLAB_DIRECTORY_HOSTNAME: ${VLAB_DIRECTORY_HOSTNAME:-dc1}
       VLAB_DIRECTORY_IP: ${VLAB_DIRECTORY_IP:-}             # the desktops' DNS server after a join
       VLAB_DIRECTORY_FILES: /etc/vlab/directory
+      VLAB_NTP_SERVERS: ${VLAB_NTP_SERVERS:-}                # optional: NTP servers (comma separated) until the console sets them (플랫폼 설정 > 시간 동기화)
       # 데스크톱 인증서 로그인: 인증서의 CRL 주소(데스크톱이 http 로 닿는 곳). 비우면 http://<VLAB_PUBLIC_URL 또는 VLAB_HOSTNAME 의 호스트>[:VLAB_HTTP_PORT]/pki/moavi-logon.crl
       VLAB_LOGON_CRL_URL: ${VLAB_LOGON_CRL_URL:-}
       # 보안 게이트웨이 · 장치 연결 방식(VLAB_RDPGW=1): 풀 정책 '장치 연결'인 풀의 .rdp 가 rdpgw 를 거친다.
@@ -73,7 +74,7 @@ services:
     volumes:
       - vlab-config:/app/config             # database (encrypted), master key, settings - back this up
       - vlab-logs:/app/logs
-      - vlab-directory-out:/etc/vlab/directory:ro   # the service account, the DC's TLS CA, the sign-in CA (pki/)
+      - vlab-directory-out:/etc/vlab/directory:ro   # the service account, the DC's TLS CA, the sign-in CA (pki/), the DC's NTP state
     expose:
       - "5000"
     networks: [vlab]
@@ -158,6 +159,10 @@ services:
     deploy:
       replicas: ${VLAB_DIRECTORY:-0}        # 1: on (README.md "내장 디렉터리")
     hostname: ${VLAB_DIRECTORY_HOSTNAME:-dc1}
+    # chrony sets the host's clock from the console's NTP servers (one clock for Kerberos, the engine and
+    # the desktops); without NTP servers it never touches it
+    cap_add: [SYS_TIME]
+    init: true        # an init as PID 1 reaps chronyd after a restart (samba does not)
     environment:
       VLAB_DIRECTORY_REALM: ${VLAB_DIRECTORY_REALM:-moavi.lan}          # DNS name of the domain
       VLAB_DIRECTORY_DOMAIN: ${VLAB_DIRECTORY_DOMAIN:-MOAVI}            # NetBIOS name (MOAVI\alice)
@@ -184,7 +189,7 @@ services:
       - "${VLAB_DIRECTORY_IP:-127.0.0.1}:53:53/udp"
       - "${VLAB_DIRECTORY_IP:-127.0.0.1}:88:88/tcp"
       - "${VLAB_DIRECTORY_IP:-127.0.0.1}:88:88/udp"
-      - "${VLAB_DIRECTORY_IP:-127.0.0.1}:123:123/udp"   # NTP: the desktops' clock (Kerberos, sign-in certificates)
+      - "${VLAB_DIRECTORY_IP:-127.0.0.1}:123:123/udp"   # NTP: the desktops' clock (Kerberos, sign-in certificates); follows the console's NTP servers
       - "${VLAB_DIRECTORY_IP:-127.0.0.1}:389:389/tcp"
       - "${VLAB_DIRECTORY_IP:-127.0.0.1}:389:389/udp"
       - "${VLAB_DIRECTORY_IP:-127.0.0.1}:445:445/tcp"

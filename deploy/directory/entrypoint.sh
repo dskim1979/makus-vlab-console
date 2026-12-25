@@ -6,6 +6,7 @@
 #   ca.pem        the DC's own TLS CA, so the engine checks the LDAPS certificate
 #   pki/ca.pem    the certificate sign-in CA (primary only; see setup_pki); pki/ca.key only until
 #                 the engine has taken the CA in
+#   ntp-state     what chrony does (the NTP servers it follows, chronyc tracking), every minute
 #
 # Layout the engine relies on (pegaprox/vlab/directory.py):
 #   OU=MOAVI,<base>                     vlab-svc has full control here and nowhere else
@@ -390,21 +391,131 @@ cp "$STATE/private/krb5.conf" /etc/krb5.conf 2>/dev/null || true
 ) &
 
 # The domain's time: members set their clock from the DC (Windows: NT5DS; Kerberos allows 5 minutes,
-# certificate sign-in certificates live 5). chrony serves the container's clock - the host's - and
-# signs its replies through samba's ntp_signd socket, as Windows members require (MS-SNTP). -x: never
-# sets the clock itself (the container may not, and the host keeps it).
+# certificate sign-in certificates live 5). chrony signs its replies through samba's ntp_signd socket,
+# as Windows members require (MS-SNTP). One clock everywhere: the KDC, the engine and the desktops
+# all read the host's kernel clock (a container shares it), so chrony serves that clock and, with NTP
+# servers set in the console (플랫폼 설정 > 시간 동기화), sets it:
+#   no servers   -x: serves the host's clock, never touches it (local stratum 8)
+#   servers      no -x, makestep 1 3: disciplines the host's clock from them (needs cap_add SYS_TIME
+#                in docker-compose.yml); local stratum 8 stays the fallback while they are away
+#   no SYS_TIME  chronyd will not start without -x: back to -x on the local clock only, said in the
+#                log and in ntp-state (mode=fallback) - still one clock, just not the NTP servers'
+# ntp_follow asks the engine for the servers every minute over the compose network and writes what
+# chrony does to /vlab/ntp-state for the console.
+ENGINE_URL=${VLAB_ENGINE_URL:-http://vlab-engine:5000}
+CHRONY_CONF=/etc/chrony/chrony.conf
+CHRONY_PID=/run/chrony/chronyd.pid
+NTP_MODE=serve
+
+ntp_conf() {   # chrony.conf with these servers ("" = the host's clock only)
+    {
+        for h in $1; do echo "server $h iburst"; done
+        [ -z "$1" ] || echo "makestep 1 3"
+        echo "local stratum 8"
+        echo "allow all"
+        echo "ntpsigndsocket $SIGND"
+        echo "driftfile /var/lib/chrony/chrony.drift"
+        echo "pidfile $CHRONY_PID"
+    } > "$CHRONY_CONF.new" && mv "$CHRONY_CONF.new" "$CHRONY_CONF"
+}
+
+ntp_servers() {   # the console's NTP servers, space separated; "none" when off, "away" when the engine does not answer
+    python3 - "$ENGINE_URL/api/vlab/ntp/servers" <<'PY'
+import re, sys, urllib.request
+try:
+    with urllib.request.urlopen(sys.argv[1], timeout=10) as r:
+        body = r.read(4096).decode('ascii', 'replace')
+except Exception:
+    print('away')
+    sys.exit(0)
+ok = [h for h in body.split() if re.fullmatch(r'[A-Za-z0-9.:-]{1,253}', h) and not h.startswith('-')][:4]
+print(' '.join(ok) if ok else 'none')
+PY
+}
+
+alive() {   # alive <pid>: running, not a zombie (samba as PID 1 never reaps what it did not start)
+    [ -n "$1" ] && [ -r "/proc/$1/stat" ] && ! grep -q ') Z ' "/proc/$1/stat" 2>/dev/null
+}
+
+chrony_stop() {
+    p=$(cat "$CHRONY_PID" 2>/dev/null || true)
+    if [ -n "$p" ]; then
+        kill "$p" 2>/dev/null || true
+        i=0
+        while [ $i -lt 20 ] && alive "$p"; do i=$((i + 1)); sleep 0.5; done
+    fi
+    rm -f "$CHRONY_PID"   # a stale pid file (a zombie's) stops the next chronyd from starting
+}
+
+CHRONY_ERR=''
+chrony_up() {   # chronyd [-x] started and still running two seconds later; its error in CHRONY_ERR
+    rm -f "$CHRONY_PID"
+    CHRONY_ERR=$(chronyd "$@" -f "$CHRONY_CONF" 2>&1) || { CHRONY_ERR=${CHRONY_ERR:-chronyd exited}; return 1; }
+    sleep 2
+    alive "$(cat "$CHRONY_PID" 2>/dev/null)" && return 0
+    CHRONY_ERR=${CHRONY_ERR:-chronyd stopped right after starting}
+    return 1
+}
+
+chrony_start() {   # chrony_start "<servers>": sets NTP_MODE serve | discipline | fallback
+    chrony_stop
+    ntp_conf "$1"
+    if [ -z "$1" ]; then
+        NTP_MODE=serve
+        chrony_up -x
+        return
+    fi
+    if chrony_up; then
+        NTP_MODE=discipline
+        return 0
+    fi
+    # could not set the clock (no SYS_TIME: an older docker-compose.yml) or another start error:
+    # the local clock only, never set - and the reason in the log
+    log "NTP: chronyd did not start to follow $1 ($(printf %s "$CHRONY_ERR" | tr '\n' ' ' | cut -c1-200)) - serving the host's clock"
+    chrony_stop
+    ntp_conf ""
+    NTP_MODE=fallback
+    chrony_up -x
+}
+
+ntp_state() {   # what chrony does now, for the engine (read-only there)
+    t=$(chronyc -n -c tracking 2>/dev/null | head -n1 || true)
+    {
+        echo "servers=$1"
+        echo "mode=$NTP_MODE"
+        echo "tracking=$t"
+        echo "at=$(date +%s)"
+    } > "$OUT/ntp-state.new" && chmod 644 "$OUT/ntp-state.new" && mv "$OUT/ntp-state.new" "$OUT/ntp-state"
+}
+
+ntp_follow() {
+    have=''
+    while :; do
+        s=$(ntp_servers 2>/dev/null || echo away)
+        if [ "$s" != away ]; then
+            [ "$s" != none ] || s=''
+            if [ "$s" != "$have" ]; then
+                if chrony_start "$s"; then
+                    log "NTP: $NTP_MODE ${s:-(no servers: the host clock as it is)}"
+                else
+                    log "NTP: chronyd did not start again"
+                fi
+                have=$s
+            fi
+        fi
+        ntp_state "$have" 2>/dev/null || true
+        sleep 60
+    done
+}
+
 if command -v chronyd >/dev/null 2>&1; then
     SIGND="$STATE/ntp_signd"
     mkdir -p "$SIGND"
     chgrp _chrony "$SIGND" 2>/dev/null && chmod 750 "$SIGND"
     mkdir -p /run/chrony /var/lib/chrony
-    cat > /etc/chrony/chrony.conf <<EOF
-local stratum 8
-allow all
-ntpsigndsocket $SIGND
-driftfile /var/lib/chrony/chrony.drift
-EOF
-    chronyd -x -f /etc/chrony/chrony.conf && log "NTP on 123/udp (signed for domain members)" || log "NTP not started"
+    ntp_conf ""
+    chrony_up -x && log "NTP on 123/udp (signed for domain members)" || log "NTP not started: $CHRONY_ERR"
+    ( set +e; ntp_follow ) &
 fi
 
 log "starting samba ($ROLE)"

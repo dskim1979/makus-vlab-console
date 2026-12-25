@@ -934,6 +934,7 @@ export const messages = {
   'hub.client': { ko: '클라이언트', en: 'Client' },
   'hub.updates': { ko: '업데이트', en: 'Updates' },
   'hub.install': { ko: '설치 정보', en: 'Install' },
+  'hub.time': { ko: '시간 동기화', en: 'Time sync' },
   'hub.tabs': { ko: '설정 종류', en: 'Settings' },
   'sum.aboutHint': { ko: '버전과 기반 기술은 오른쪽 위 사용자 메뉴의 "정보"에서 봅니다.', en: 'Versions and the base technology are under About in the user menu, top right.' },
   'common.edit': { ko: '편집', en: 'Edit' },
