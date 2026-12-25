@@ -47,7 +47,9 @@ export type MaintItem = {
   result: { found?: number; installed?: number; titles?: string[]; threats?: number; threat_names?: string[]; signature?: string; method?: string; error?: string };
 };
 
-export type MaintOverview = { jobs: MaintJob[]; runs: MaintRun[]; limits: { max_total: number; max_per_node: number; max_vms: number }; server_time: string };
+export type MaintOverview = { jobs: MaintJob[]; runs: MaintRun[]; limits: { max_total: number; max_per_node: number; max_vms: number }; server_time: string;
+  /** the server's zone, 'KST +09:00' - job times are in it (older engines leave it out) */
+  server_zone?: string };
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const { status, data } = await request<T & { error?: string }>(method, path, body);
