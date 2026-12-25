@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MOAVI Desk install: asks the address, the ports and the bundled domain, writes them to .env beside
+# MOAVI Desk install: asks the address, the ports, the bundled domain and the NTP servers, writes them to .env beside
 # this file and starts it (docker compose up -d, with --build when the source is beside it). Run it again to change the address or the
 # ports; the domain is fixed once the bundled DC has made it (its database is in vlab_vlab-directory).
 # Other .env lines are kept as they are. Non-interactive: ./install.sh --yes takes the defaults / .env.
@@ -115,6 +115,17 @@ else
   fi
 fi
 
+# --- time --------------------------------------------------------------------------------
+# NTP servers for the bundled DC and the desktops; later changed in the console (플랫폼 설정 > 시간 동기화),
+# which then wins over this value.
+echo
+while :; do
+  ask NTP "NTP 서버 (쉼표로 여러 개, 비우면 나중에 콘솔에서)" "$(get VLAB_NTP_SERVERS)"
+  NTP=$(printf %s "$NTP" | tr -d ' ')
+  [ -z "$NTP" ] || [[ "$NTP" =~ ^[A-Za-z0-9][A-Za-z0-9.:-]*(,[A-Za-z0-9][A-Za-z0-9.:-]*){0,3}$ ]] && break
+  echo "  이름이나 IP를 쉼표로 나눠 4개까지 적습니다 (예: time.example.com,10.0.0.1)."; [ "$YES" = 1 ] && exit 1
+done
+
 # --- confirm -----------------------------------------------------------------------------
 url="https://$HOST"; [ "$HTTPS" = 443 ] || url="$url:$HTTPS"
 echo
@@ -126,6 +137,7 @@ if [ "$DIR_ON" = 1 ]; then
 else
   echo "  내장 도메인    안 씀"
 fi
+echo "  NTP 서버       ${NTP:-콘솔에서 설정}"
 if [ "$YES" != 1 ]; then
   if [ "$DIR_ON" = 1 ] && [ "$MADE" = 0 ]; then
     echo
@@ -141,6 +153,7 @@ put VLAB_HOSTNAME "$HOST"
 put VLAB_HTTPS_PORT "$HTTPS"
 put VLAB_HTTP_PORT "$HTTP"
 put VLAB_DIRECTORY "$DIR_ON"
+put VLAB_NTP_SERVERS "$NTP"
 if [ "$DIR_ON" = 1 ] && [ "$MADE" = 0 ]; then
   put VLAB_DIRECTORY_REALM "$REALM"
   put VLAB_DIRECTORY_DOMAIN "$NETBIOS"

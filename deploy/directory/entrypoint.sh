@@ -6,6 +6,7 @@
 #   ca.pem        the DC's own TLS CA, so the engine checks the LDAPS certificate
 #   pki/ca.pem    the certificate sign-in CA (primary only; see setup_pki); pki/ca.key only until
 #                 the engine has taken the CA in
+#   ntp-state     what chrony does (the NTP servers it follows, chronyc tracking), every minute
 #
 # Layout the engine relies on (pegaprox/vlab/directory.py):
 #   OU=MOAVI,<base>                     vlab-svc has full control here and nowhere else
@@ -390,21 +391,88 @@ cp "$STATE/private/krb5.conf" /etc/krb5.conf 2>/dev/null || true
 ) &
 
 # The domain's time: members set their clock from the DC (Windows: NT5DS; Kerberos allows 5 minutes,
-# certificate sign-in certificates live 5). chrony serves the container's clock - the host's - and
-# signs its replies through samba's ntp_signd socket, as Windows members require (MS-SNTP). -x: never
-# sets the clock itself (the container may not, and the host keeps it).
+# certificate sign-in certificates live 5). chrony signs its replies through samba's ntp_signd socket,
+# as Windows members require (MS-SNTP). -x: never sets the clock itself (the container may not, and
+# the host keeps it). Without NTP servers it serves the container's clock - the host's. With the
+# servers set in the console (플랫폼 설정 > 시간 동기화) it follows them and serves their time, the
+# host's clock staying the fallback (local stratum 8). ntp_follow asks the engine for them every
+# minute over the compose network and writes what chrony does to /vlab/ntp-state for the console.
+ENGINE_URL=${VLAB_ENGINE_URL:-http://vlab-engine:5000}
+CHRONY_CONF=/etc/chrony/chrony.conf
+CHRONY_PID=/run/chrony/chronyd.pid
+
+ntp_conf() {   # chrony.conf with these servers ("" = the host's clock only)
+    {
+        for h in $1; do echo "server $h iburst"; done
+        echo "local stratum 8"
+        echo "allow all"
+        echo "ntpsigndsocket $SIGND"
+        echo "driftfile /var/lib/chrony/chrony.drift"
+        echo "pidfile $CHRONY_PID"
+    } > "$CHRONY_CONF.new" && mv "$CHRONY_CONF.new" "$CHRONY_CONF"
+}
+
+ntp_servers() {   # the console's NTP servers, space separated; "none" when off, "away" when the engine does not answer
+    python3 - "$ENGINE_URL/api/vlab/ntp/servers" <<'PY'
+import re, sys, urllib.request
+try:
+    with urllib.request.urlopen(sys.argv[1], timeout=10) as r:
+        body = r.read(4096).decode('ascii', 'replace')
+except Exception:
+    print('away')
+    sys.exit(0)
+ok = [h for h in body.split() if re.fullmatch(r'[A-Za-z0-9.:-]{1,253}', h) and not h.startswith('-')][:4]
+print(' '.join(ok) if ok else 'none')
+PY
+}
+
+chrony_start() {
+    if [ -s "$CHRONY_PID" ]; then
+        kill "$(cat "$CHRONY_PID")" 2>/dev/null || true
+        i=0
+        while [ $i -lt 20 ] && kill -0 "$(cat "$CHRONY_PID" 2>/dev/null)" 2>/dev/null; do i=$((i + 1)); sleep 0.5; done
+    fi
+    chronyd -x -f "$CHRONY_CONF"
+}
+
+ntp_state() {   # what chrony does now, for the engine (read-only there)
+    t=$(chronyc -n -c tracking 2>/dev/null | head -n1 || true)
+    {
+        echo "servers=$1"
+        echo "tracking=$t"
+        echo "at=$(date +%s)"
+    } > "$OUT/ntp-state.new" && chmod 644 "$OUT/ntp-state.new" && mv "$OUT/ntp-state.new" "$OUT/ntp-state"
+}
+
+ntp_follow() {
+    have=''
+    while :; do
+        s=$(ntp_servers 2>/dev/null || echo away)
+        if [ "$s" != away ]; then
+            [ "$s" != none ] || s=''
+            if [ "$s" != "$have" ]; then
+                ntp_conf "$s"
+                if chrony_start; then
+                    log "NTP: following ${s:-the host clock only}"
+                    have=$s
+                else
+                    log "NTP: chronyd did not start again"
+                fi
+            fi
+        fi
+        ntp_state "$have" 2>/dev/null || true
+        sleep 60
+    done
+}
+
 if command -v chronyd >/dev/null 2>&1; then
     SIGND="$STATE/ntp_signd"
     mkdir -p "$SIGND"
     chgrp _chrony "$SIGND" 2>/dev/null && chmod 750 "$SIGND"
     mkdir -p /run/chrony /var/lib/chrony
-    cat > /etc/chrony/chrony.conf <<EOF
-local stratum 8
-allow all
-ntpsigndsocket $SIGND
-driftfile /var/lib/chrony/chrony.drift
-EOF
-    chronyd -x -f /etc/chrony/chrony.conf && log "NTP on 123/udp (signed for domain members)" || log "NTP not started"
+    ntp_conf ""
+    chronyd -x -f "$CHRONY_CONF" && log "NTP on 123/udp (signed for domain members)" || log "NTP not started"
+    ( set +e; ntp_follow ) &
 fi
 
 log "starting samba ($ROLE)"

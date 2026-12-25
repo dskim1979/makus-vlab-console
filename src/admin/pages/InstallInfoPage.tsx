@@ -40,6 +40,8 @@ function InstallInfoView({ v }: { v: InstallInfo }) {
             <dt>CRL</dt><dd><code>{v.crl_url || '-'}</code></dd>
             <dt>{L('보안 게이트웨이', 'Gateway')}</dt>
             <dd>{wg.on ? `${L('관리', 'Admin')} ${wg.http} · RDP ${wg.rdp} · SSH ${wg.ssh} · VNC ${wg.vnc}` : L('안 씀', 'Off')}</dd>
+            <dt>NTP</dt>
+            <dd>{v.ntp_servers?.length ? <code>{v.ntp_servers.join(', ')}</code> : L('안 씀', 'Off')} <span className="muted">{L('시간 동기화에서 바꿈', 'changed in Time sync')}</span></dd>
           </dl>
           <details className="small">
             <summary>{L('바꾸는 방법', 'How to change')}</summary>
