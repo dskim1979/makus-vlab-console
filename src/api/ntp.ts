@@ -8,7 +8,9 @@ export type NtpDc = {
   on: boolean; address: string; servers: string[];
   // off: no bundled DC · unknown: no state yet · stale: the DC has not written for 5 minutes
   // host: serving the host's clock (no servers) · synced / unsynced: following the servers or not yet
-  state: 'off' | 'unknown' | 'stale' | 'host' | 'synced' | 'unsynced';
+  // fallback: servers set, but chrony may not set the clock (cap_add SYS_TIME missing): the host's clock as it is
+  state: 'off' | 'unknown' | 'stale' | 'host' | 'synced' | 'unsynced' | 'fallback';
+  mode: '' | 'serve' | 'discipline' | 'fallback';
   source: string; offset: number | null; stratum: number | null; at: number | null;
 };
 export type NtpFailed = { id: string; name: string; vmid: number; code: string; detail: string; at: string };
@@ -49,7 +51,7 @@ function mockStatus(): NtpStatus {
   const on = mockServers.length > 0;
   return {
     servers: mockServers, updated_at: '', updated_by: '', desktop_servers: on ? ['192.168.0.55'] : [], warn_seconds: 2,
-    dc: { on: true, address: '192.168.0.55', servers: mockServers, state: on ? 'synced' : 'host', source: on ? mockServers[0] : '',
+    dc: { on: true, address: '192.168.0.55', servers: mockServers, state: on ? 'synced' : 'host', mode: on ? 'discipline' : 'serve', source: on ? mockServers[0] : '',
       offset: on ? 0.42 : null, stratum: on ? 3 : null, at: Date.now() / 1000 },
     engine: on ? { ok: true, offset: 0.42, server: mockServers[0], error: '' } : null,
     checks: mockServers.map((h, i) => ({ host: h, ok: i === 0, offset: i === 0 ? -0.42 : null, delay: i === 0 ? 0.004 : null,

@@ -392,18 +392,25 @@ cp "$STATE/private/krb5.conf" /etc/krb5.conf 2>/dev/null || true
 
 # The domain's time: members set their clock from the DC (Windows: NT5DS; Kerberos allows 5 minutes,
 # certificate sign-in certificates live 5). chrony signs its replies through samba's ntp_signd socket,
-# as Windows members require (MS-SNTP). -x: never sets the clock itself (the container may not, and
-# the host keeps it). Without NTP servers it serves the container's clock - the host's. With the
-# servers set in the console (플랫폼 설정 > 시간 동기화) it follows them and serves their time, the
-# host's clock staying the fallback (local stratum 8). ntp_follow asks the engine for them every
-# minute over the compose network and writes what chrony does to /vlab/ntp-state for the console.
+# as Windows members require (MS-SNTP). One clock everywhere: the KDC, the engine and the desktops
+# all read the host's kernel clock (a container shares it), so chrony serves that clock and, with NTP
+# servers set in the console (플랫폼 설정 > 시간 동기화), sets it:
+#   no servers   -x: serves the host's clock, never touches it (local stratum 8)
+#   servers      no -x, makestep 1 3: disciplines the host's clock from them (needs cap_add SYS_TIME
+#                in docker-compose.yml); local stratum 8 stays the fallback while they are away
+#   no SYS_TIME  chronyd will not start without -x: back to -x on the local clock only, said in the
+#                log and in ntp-state (mode=fallback) - still one clock, just not the NTP servers'
+# ntp_follow asks the engine for the servers every minute over the compose network and writes what
+# chrony does to /vlab/ntp-state for the console.
 ENGINE_URL=${VLAB_ENGINE_URL:-http://vlab-engine:5000}
 CHRONY_CONF=/etc/chrony/chrony.conf
 CHRONY_PID=/run/chrony/chronyd.pid
+NTP_MODE=serve
 
 ntp_conf() {   # chrony.conf with these servers ("" = the host's clock only)
     {
         for h in $1; do echo "server $h iburst"; done
+        [ -z "$1" ] || echo "makestep 1 3"
         echo "local stratum 8"
         echo "allow all"
         echo "ntpsigndsocket $SIGND"
@@ -426,19 +433,45 @@ print(' '.join(ok) if ok else 'none')
 PY
 }
 
-chrony_start() {
+chrony_stop() {
     if [ -s "$CHRONY_PID" ]; then
         kill "$(cat "$CHRONY_PID")" 2>/dev/null || true
         i=0
         while [ $i -lt 20 ] && kill -0 "$(cat "$CHRONY_PID" 2>/dev/null)" 2>/dev/null; do i=$((i + 1)); sleep 0.5; done
     fi
-    chronyd -x -f "$CHRONY_CONF"
+}
+
+chrony_up() {   # chronyd [-x] started and still running two seconds later
+    chronyd "$@" -f "$CHRONY_CONF" || return 1
+    sleep 2
+    [ -s "$CHRONY_PID" ] && kill -0 "$(cat "$CHRONY_PID")" 2>/dev/null
+}
+
+chrony_start() {   # chrony_start "<servers>": sets NTP_MODE serve | discipline | fallback
+    chrony_stop
+    ntp_conf "$1"
+    if [ -z "$1" ]; then
+        NTP_MODE=serve
+        chrony_up -x
+        return
+    fi
+    if chrony_up; then
+        NTP_MODE=discipline
+        return 0
+    fi
+    # no SYS_TIME (an older docker-compose.yml): the local clock only, never set
+    log "NTP: chronyd may not set the clock here (cap_add SYS_TIME missing?) - serving the host's clock, not following $1"
+    chrony_stop
+    ntp_conf ""
+    NTP_MODE=fallback
+    chrony_up -x
 }
 
 ntp_state() {   # what chrony does now, for the engine (read-only there)
     t=$(chronyc -n -c tracking 2>/dev/null | head -n1 || true)
     {
         echo "servers=$1"
+        echo "mode=$NTP_MODE"
         echo "tracking=$t"
         echo "at=$(date +%s)"
     } > "$OUT/ntp-state.new" && chmod 644 "$OUT/ntp-state.new" && mv "$OUT/ntp-state.new" "$OUT/ntp-state"
@@ -451,13 +484,12 @@ ntp_follow() {
         if [ "$s" != away ]; then
             [ "$s" != none ] || s=''
             if [ "$s" != "$have" ]; then
-                ntp_conf "$s"
-                if chrony_start; then
-                    log "NTP: following ${s:-the host clock only}"
-                    have=$s
+                if chrony_start "$s"; then
+                    log "NTP: $NTP_MODE ${s:-(no servers: the host clock as it is)}"
                 else
                     log "NTP: chronyd did not start again"
                 fi
+                have=$s
             fi
         fi
         ntp_state "$have" 2>/dev/null || true

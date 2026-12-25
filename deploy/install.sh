@@ -161,6 +161,30 @@ if [ "$DIR_ON" = 1 ] && [ "$MADE" = 0 ]; then
 fi
 echo ".env 에 저장했습니다."
 
+# The host's own time daemon toward the same NTP servers, so it and the bundled DC's chrony (which sets
+# this host's clock once servers are set) do not pull towards different sources. Best effort, quiet.
+host_ntp() {
+  local list=${1//,/ } f
+  [ "$(id -u)" = 0 ] || return 0
+  if command -v chronyd >/dev/null 2>&1 && [ -d /etc/chrony ] \
+     && { systemctl is-enabled chrony >/dev/null 2>&1 || systemctl is-enabled chronyd >/dev/null 2>&1; }; then
+    # chrony on the host: a sources file when it reads sources.d (Debian / Ubuntu), else a conf.d drop-in
+    if grep -qs '^sourcedir /etc/chrony/sources.d' /etc/chrony/chrony.conf; then f=/etc/chrony/sources.d/moavi.sources
+    else f=/etc/chrony/conf.d/moavi.conf; mkdir -p /etc/chrony/conf.d; fi
+    mkdir -p "$(dirname "$f")"
+    { for h in $list; do echo "server $h iburst"; done; } > "$f"
+    systemctl restart chrony >/dev/null 2>&1 || systemctl restart chronyd >/dev/null 2>&1 || true
+    echo "  이 서버의 chrony 도 같은 NTP 서버를 씁니다 ($f)."
+  elif [ -x /lib/systemd/systemd-timesyncd ] || [ -x /usr/lib/systemd/systemd-timesyncd ]; then
+    mkdir -p /etc/systemd/timesyncd.conf.d
+    printf '[Time]\nNTP=%s\n' "$list" > /etc/systemd/timesyncd.conf.d/moavi.conf
+    timedatectl set-ntp true >/dev/null 2>&1 || true
+    systemctl restart systemd-timesyncd >/dev/null 2>&1 || true
+    echo "  이 서버의 systemd-timesyncd 도 같은 NTP 서버를 씁니다."
+  fi
+} 2>/dev/null
+[ -z "$NTP" ] || host_ntp "$NTP" || true
+
 # Build from source only when the engine source sits beside this repo and no ready-made images are set
 # in .env (VLAB_ENGINE_IMAGE / VLAB_CONSOLE_IMAGE): a server installed from images has nothing to build.
 if [ -d ../../makus-vlab ] && [ -z "$(get VLAB_ENGINE_IMAGE)" ] && [ -z "$(get VLAB_CONSOLE_IMAGE)" ]; then
