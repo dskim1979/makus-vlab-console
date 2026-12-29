@@ -1,0 +1,30 @@
+/* VDI console layer (12-30, menu A / colour 1): a Horizon-style frame - navy top bar, white
+   menu with small group headings (모니터 · 인벤토리 · 연구 자원 · 구성), the open entry filled
+   with the accent; flat white cards on a gray page. Tokens are in styles.css; this file only
+   shapes the frame and is imported last. */
+
+/* top bar: one solid navy band, no glow */
+.app-console .topbar { box-shadow: none; border-bottom: 1px solid rgba(0, 0, 0, .28); }
+
+/* menu */
+.app-console .sidebar { background: var(--surface); border-right: 1px solid var(--border); }
+.sidebar-nav { gap: 1px; padding: .5rem .6rem 1rem; }
+.sidebar-section { padding: 1.1rem .7rem .35rem; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .03em; color: var(--subtle); }
+.sb-monitor .sidebar-section { padding-top: .45rem; }
+.nav-item { height: 36px; border-radius: var(--radius-sm); font-size: var(--fs-md); font-weight: 550; color: var(--text-2); }
+.nav-item svg { color: var(--subtle); }
+.nav-item:hover { background: var(--surface-3); color: var(--text); }
+.nav-item.active, .nav-item.active:hover { background: var(--accent); color: var(--on-accent); font-weight: 650; }
+.nav-item.active svg, .nav-item.active .sidebar-caret { color: var(--on-accent); opacity: 1; }
+.nav-item.active::before { display: none; }
+.sidebar-sub { margin: 4px 0 6px 1.55rem; }
+.sidebar-sub a { color: var(--text-2); font-weight: 550; }
+.sidebar-sub a.active { color: var(--accent); background: transparent; font-weight: 700; box-shadow: inset 2px 0 0 var(--accent); }
+.sidebar.narrow .sidebar-section { background: var(--border); }
+
+/* page: title 24 / tabs with a 2px accent line / flat cards */
+.page-head h1, .page-head .ph-default { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.01em; }
+.page-tabs a.on { color: var(--accent); border-bottom-color: var(--accent); }
+.card, .panel, .vt-wrap { box-shadow: none; }
+.btn.primary, .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover, .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }

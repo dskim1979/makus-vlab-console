@@ -173,7 +173,7 @@ function IsoLibrary({ cluster }: { cluster: Cluster }) {
             }} />
             <button type="button" className="btn" disabled={!s} onClick={() => setFetching(true)}><Icon name="download" size={16} />{L('URL로 받기', 'Download from URL')}</button>
             <button type="button" className="btn" onClick={() => { storage.reload(); isos.reload(); }}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
-            <Link className="btn-ghost" to={`/admin/images/build/create?c=${encodeURIComponent(cluster.id)}`}>{L('VM 만들기 →', 'Make a VM →')}</Link>
+            <Link className="btn-ghost" to={`/admin/images/templates/create?c=${encodeURIComponent(cluster.id)}`}>{L('VM 만들기 →', 'Make a VM →')}</Link>
           </div>
           <NoticeBar notice={notice} />
           {transfers.length > 0 && (
@@ -467,7 +467,7 @@ function VmWizard({ cluster }: { cluster: Cluster }) {
                     'Without the driver ISO the VM uses a slower SATA disk and an e1000e card.')}</p>
                 )}
                 {isoList.length === 0 && isos.state === 'ok' && (
-                  <div className="alert small">{L(`노드 ${node}에서 쓸 수 있는 ISO가 없습니다.`, `Node ${node} sees no ISOs.`)} <Link to={`/admin/images/build/isos?c=${encodeURIComponent(cid)}`}>{L('ISO 올리기 →', 'Upload one →')}</Link></div>
+                  <div className="alert small">{L(`노드 ${node}에서 쓸 수 있는 ISO가 없습니다.`, `Node ${node} sees no ISOs.`)} <Link to={`/admin/images/templates/isos?c=${encodeURIComponent(cid)}`}>{L('ISO 올리기 →', 'Upload one →')}</Link></div>
                 )}
               </div>
             )}

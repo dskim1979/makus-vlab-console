@@ -256,7 +256,7 @@ function Desktops({ pool, list, loaded, usage, joinRows, logonRows, sessions, ma
                     <tr key={d.id}>
                       <td className="nowrap">
                         <span className="vt-vm-id">{d.vmid}</span> {gone ? <span>{d.name}</span>
-                          : <Link className="strong" to={`/admin/pools/vms/list?vm=${encodeURIComponent(d.id)}`}>{d.name}</Link>}
+                          : <Link className="strong" to={`/admin/machines/list/list?vm=${encodeURIComponent(d.id)}`}>{d.name}</Link>}
                         {d.has_base && <span className="vt-st vd-tag" title={t('reset.hasBase')}>{L('기준', 'Base')}</span>}
                         {joinRows[d.id] && <> <JoinChip j={joinRows[d.id]} /></>}
                         {logonRows[d.id] && <> <LogonChip l={logonRows[d.id]}
@@ -269,7 +269,7 @@ function Desktops({ pool, list, loaded, usage, joinRows, logonRows, sessions, ma
                       <td className="nowrap">{d.assigned_user ?? <span className="muted">-</span>}</td>
                       <td className="vt-actions">
                         <button type="button" className="vt-link" disabled={!on} title={t('vm.screenHint')} onClick={() => onConsole(d)}>{L('접속', 'Connect')}</button>
-                        {!gone && <Link className="vt-link" to={`/admin/pools/vms/list?vm=${encodeURIComponent(d.id)}`}>{L('관리', 'Manage')}</Link>}
+                        {!gone && <Link className="vt-link" to={`/admin/machines/list/list?vm=${encodeURIComponent(d.id)}`}>{L('관리', 'Manage')}</Link>}
                         <Drop className="vt-link" disabled={gone} label={<>{L('배정', 'Assign')}<Caret /></>}>
                           {(close) => <AssignBox d={d} users={users} onDone={(user) => {
                             close();
@@ -455,7 +455,7 @@ function Logs({ pool, sessions }: { pool: Pool; sessions: ReturnType<typeof useL
           <button type="button" role="tab" aria-selected={tab === 'sessions'} className={tab === 'sessions' ? 'on' : ''} onClick={() => setTab('sessions')}>{L('접속 기록', 'Connections')}</button>
           <button type="button" role="tab" aria-selected={tab === 'audit'} className={tab === 'audit' ? 'on' : ''} onClick={() => setTab('audit')}>{L('작업 기록', 'Audit')}</button>
         </nav>
-        <Link className="vt-link" to={tab === 'sessions' ? `/admin/ops/logs/sessions?pool=${encodeURIComponent(pool.id)}` : `/admin/ops/logs/audit?q=${encodeURIComponent(pool.name)}`}>{L('전체 보기', 'See all')}</Link>
+        <Link className="vt-link" to={tab === 'sessions' ? `/admin/sessions/list?pool=${encodeURIComponent(pool.id)}` : `/admin/events/list/audit?q=${encodeURIComponent(pool.name)}`}>{L('전체 보기', 'See all')}</Link>
       </header>
       {tab === 'sessions' ? (
         <LoadState value={sessions} retry={sessions.reload}>

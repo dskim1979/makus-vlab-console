@@ -11,7 +11,7 @@
 @font-face { font-family: "Paperlogy"; font-weight: 700; font-display: swap; src: url("/fonts/Paperlogy-7Bold.woff2") format("woff2"); }
 @font-face { font-family: "Paperlogy"; font-weight: 800; font-display: swap; src: url("/fonts/Paperlogy-8ExtraBold.woff2") format("woff2"); }
 
-/* Navy theme shared with MOAVI: navy surfaces, teal accent (#53B1B1), blue second accent
+/* Navy theme shared with MOAVI: navy surfaces and top bar (#10243B), blue accent (#0057B8 light, #4C9AFF dark), blue second accent
    (#4A9AF0), Paperlogy type; status colours only for status. Dark is the default; the light
    theme below keeps the navy top bar and steps the accent and status colours for white
    (WCAG 4.5:1 for text). src/theme.ts sets html[data-theme]. */
@@ -27,10 +27,10 @@
   --text-2: #EEF2F7;
   --muted: #D0D9E6;
   --subtle: #AEBBCD;
-  --accent: #53B1B1;
-  --accent-hover: #6CC4C4;
-  --accent-soft: #173842;
-  --accent-ring: rgba(83, 177, 177, .35);
+  --accent: #4C9AFF;
+  --accent-hover: #74B0FF;
+  --accent-soft: #14294A;
+  --accent-ring: rgba(76, 154, 255, .35);
   --on-accent: #0F182C;
   --accent-2: #4A9AF0;
   --accent-3: #008DA1;
@@ -38,7 +38,7 @@
   --ok: #4ADE80; --ok-soft: #12321F;
   --warn: #F0A35E; --warn-soft: #3A2814;
   --danger: #F87171; --danger-soft: #3C1A1E;
-  --head: #0F182C;
+  --head: #10243B;
   --head-text: #F1F5F9;
   --head-muted: #94A3B8;
   --scene-tail: #111B30;
@@ -47,9 +47,9 @@
   --info: #60A5FA; --info-soft: #172B4A;
   --neutral: #94A3B8; --neutral-soft: #222F49;
   --row-hover: #1F2E4D;
-  --radius: 8px;
-  --radius-sm: 6px;
-  --radius-lg: 12px;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-lg: 8px;
   /* type scale (rem follows the window, see font-size below): 12 / 13 / 14 / 16 / 20 / 24 px at 1440 wide */
   --fs-xs: .857rem; --fs-sm: .929rem; --fs-md: 1rem; --fs-lg: 1.143rem; --fs-xl: 1.429rem; --fs-2xl: 1.714rem;
   /* spacing: a 4px grid */
@@ -73,20 +73,20 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #F5F7FA;
+  --bg: #F3F5F7;
   --surface: #FFFFFF;
   --surface-2: #F8FAFC;
   --surface-3: #EEF2F6;
-  --border: #E1E6EE;
-  --border-strong: #C8D1DD;
+  --border: #D5DCE5;
+  --border-strong: #B8C2CF;
   --text: #0B1220;
   --text-2: #1A2433;
   --muted: #344054;
   --subtle: #475467;
-  --accent: #0B7373;
-  --accent-hover: #095E5E;
-  --accent-soft: #EEF6F6;
-  --accent-ring: rgba(11, 115, 115, .25);
+  --accent: #0057B8;
+  --accent-hover: #004494;
+  --accent-soft: #EBF2FB;
+  --accent-ring: rgba(0, 87, 184, .28);
   --on-accent: #FFFFFF;
   --accent-2: #2A78D6;
   --ok: #12702F; --ok-soft: #E6F4EA;
@@ -105,20 +105,20 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     color-scheme: light;
-    --bg: #F5F7FA;
+    --bg: #F3F5F7;
     --surface: #FFFFFF;
     --surface-2: #F8FAFC;
     --surface-3: #EEF2F6;
-    --border: #E1E6EE;
-    --border-strong: #C8D1DD;
+    --border: #D5DCE5;
+    --border-strong: #B8C2CF;
     --text: #0B1220;
     --text-2: #1A2433;
     --muted: #344054;
     --subtle: #475467;
-    --accent: #0B7373;
-    --accent-hover: #095E5E;
-    --accent-soft: #EEF6F6;
-    --accent-ring: rgba(11, 115, 115, .25);
+    --accent: #0057B8;
+    --accent-hover: #004494;
+    --accent-soft: #EBF2FB;
+    --accent-ring: rgba(0, 87, 184, .28);
     --on-accent: #FFFFFF;
     --accent-2: #2A78D6;
     --ok: #12702F; --ok-soft: #E6F4EA;
@@ -649,20 +649,20 @@ fieldset.choices legend { font-size: var(--fs-sm); font-weight: 550; margin-bott
 .login-page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 1rem;
   background: var(--backdrop, url("/backgrounds/1.jpg")) center / cover no-repeat fixed, #EAF2FB;
   color-scheme: light;
-  --bg: #F5F7FA;
+  --bg: #F3F5F7;
   --surface: #FFFFFF;
   --surface-2: #F8FAFC;
   --surface-3: #EEF2F6;
-  --border: #E1E6EE;
-  --border-strong: #C8D1DD;
+  --border: #D5DCE5;
+  --border-strong: #B8C2CF;
   --text: #0B1220;
   --text-2: #1A2433;
   --muted: #344054;
   --subtle: #475467;
-  --accent: #0B7373;
-  --accent-hover: #095E5E;
-  --accent-soft: #EEF6F6;
-  --accent-ring: rgba(11, 115, 115, .25);
+  --accent: #0057B8;
+  --accent-hover: #004494;
+  --accent-soft: #EBF2FB;
+  --accent-ring: rgba(0, 87, 184, .28);
   --on-accent: #FFFFFF;
   --accent-2: #2A78D6;
   --ok: #12702F; --ok-soft: #E6F4EA;

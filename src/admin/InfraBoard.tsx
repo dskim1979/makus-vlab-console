@@ -105,7 +105,7 @@ function Strip({ s, d }: { s: Summary; d?: Infra }) {
       <KCell label={t('inf.sessionsNow')} to="/admin/ops/sessions" value={String(nowSessions)}
         sub={t('sum.sessionsToday').replace('{n}', String(s.sessions_today))}
         spark={d?.sessions.map((p) => p.sessions)} color={SERIES[0]} />
-      <KCell label={t('sum.desktops')} to="/admin/pools/vms/status" value={String(s.desktops.total)}
+      <KCell label={t('sum.desktops')} to="/admin/machines/list/status" value={String(s.desktops.total)}
         sub={`${t('sum.assignedOf').replace('{n}', String(s.desktops.assigned))} · ${t('dash.pools').replace('{n}', String(s.pools.total))}`} />
       <KCell label={t('sum.users')} to="/admin/users/list" value={String(s.users.total)} sub={t('sum.enabledOf').replace('{n}', String(s.users.enabled))} />
       {d && (

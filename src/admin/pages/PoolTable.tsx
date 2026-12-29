@@ -220,7 +220,7 @@ export function PoolTablePage() {
                                         <td>{x.node}</td>
                                         <td>{x.assigned_user ?? <span className="muted">-</span>}</td>
                                         <td className="vt-actions">{x.state !== 'missing'
-                                          ? <Link className="vt-link" to={`/admin/pools/vms/list?vm=${encodeURIComponent(x.id)}`}>{L('관리', 'Manage')}</Link>
+                                          ? <Link className="vt-link" to={`/admin/machines/list/list?vm=${encodeURIComponent(x.id)}`}>{L('관리', 'Manage')}</Link>
                                           : <Link className="vt-link" to={`/admin/pools/list/${p.id}`}>{L('정리하러 가기', 'Clean up')}</Link>}</td>
                                       </tr>
                                     ))}
