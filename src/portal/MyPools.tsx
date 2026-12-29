@@ -41,8 +41,6 @@ export function MyPools({ onOpen }: { onOpen: (desktopId: string) => void }) {
   return (
     <section className="ext-section">
       <h2 className="section-title">{L('받을 수 있는 데스크톱', 'Desktops you can get')}</h2>
-      <p className="muted small">{L('나에게 열린 풀입니다. 전용 풀은 [받기], 공유 풀은 [연결].',
-        'Pools open to you. Dedicated: Get. Shared: Connect.')}</p>
       <div className="ext-list">
         {pools.map((p) => (
           <article key={p.id} className="ext-card">
@@ -54,12 +52,12 @@ export function MyPools({ onOpen }: { onOpen: (desktopId: string) => void }) {
               {p.environment && (
                 <div className="chip-row env-portal" title={L(`환경: ${p.environment.name}`, `Environment: ${p.environment.name}`)}>
                   <span className="chip">{p.environment.name}</span>
-                  {p.environment.highlights.map((h) => <span key={h} className="chip chip-accent">{h}</span>)}
+                  {p.environment.highlights.map((h) => <span key={h} className="chip">{h}</span>)}
                 </div>
               )}
               {note?.id === p.id && <div className={`small ${note.error ? 'text-danger' : 'muted'}`} role={note.error ? 'alert' : 'status'}>{note.text}</div>}
             </div>
-            <button type="button" className="btn connect" disabled={busy !== null || (p.action === 'claim' && p.free < 1 && p.mine.length === 0)}
+            <button type="button" className="btn primary" disabled={busy !== null || (p.action === 'claim' && p.free < 1 && p.mine.length === 0)}
               onClick={() => take(p.id, p.action as 'claim' | 'shared')}>
               <Icon name={p.action === 'shared' ? 'play' : 'plus'} size={16} />
               {busy === p.id ? L('준비 중…', 'Working…') : p.action === 'shared' ? L('연결', 'Connect') : p.mine.length ? L('내 데스크톱', 'My desktop') : L('받기', 'Get one')}

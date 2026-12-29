@@ -111,9 +111,8 @@ export function WebIdePanel() {
   );
 
   return (
-    <section className="panel ide-panel">
+    <section className="ext-section ide-panel">
       <div className="panel-head">
-        <span className="stat-icon tone-violet"><Icon name="code" size={18} /></span>
         <div>
           <h2 className="section-title">{L('웹 IDE', 'Web IDE')}</h2>
           <p className="muted small" style={{ margin: 0 }}>{L('브라우저에서 JupyterLab · VS Code를 엽니다.',
@@ -131,7 +130,7 @@ export function WebIdePanel() {
           <thead><tr><th>{L('열려 있는 IDE', 'Open IDEs')}</th><th>{L('데스크톱', 'Desktop')}</th><th>{L('폴더', 'Folder')}</th><th>{L('시작', 'Started')}</th><th className="actions" /></tr></thead>
           <tbody>{live.map((s) => (
             <tr key={s.id}>
-              <td className="strong">{KIND_NAME[s.kind]} {s.state === 'starting' && <span className="chip">{L('시작 중', 'starting')}</span>}</td>
+              <td className="strong">{KIND_NAME[s.kind]} {s.state === 'starting' && <span className="chip chip-warn">{L('시작 중', 'starting')}</span>}</td>
               <td>{s.desktop}</td>
               <td><code className="code">{s.workdir || '~'}</code></td>
               <td className="muted small">{when(s.started_at)}</td>
