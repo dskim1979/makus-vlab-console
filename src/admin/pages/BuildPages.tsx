@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { OsLogo } from '../../components/OsLogo';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -166,7 +167,7 @@ function IsoLibrary({ cluster }: { cluster: Cluster }) {
               {isoStores.length === 0 && <option value="">{L('ISO를 둘 스토리지 없음', 'No ISO storage')}</option>}
               {isoStores.map((x) => <option key={x.storage} value={x.storage}>{x.storage} ({x.type}{x.shared ? L(', 공유', ', shared') : ''}) · {bytes(Math.max(0, x.total - x.used))} {L('남음', 'free')}</option>)}
             </select>
-            <button type="button" className="btn primary" disabled={!s} onClick={() => fileInput.current?.click()}><Icon name="plus" size={16} />{L('파일 올리기', 'Upload file')}</button>
+            <PageActions><button type="button" className="btn primary" disabled={!s} onClick={() => fileInput.current?.click()}><Icon name="plus" size={16} />{L('파일 올리기', 'Upload file')}</button></PageActions>
             <input ref={fileInput} type="file" accept=".iso" hidden onChange={(e) => {
               const f = e.target.files?.[0]; e.target.value = '';
               if (f) void startUpload(f);

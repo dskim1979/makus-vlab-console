@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { ListTools } from '../../components/ListTools';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { adminApi } from '../../api/admin';
@@ -504,10 +505,10 @@ function HaBody({ cluster, ha, reload }: { cluster: Cluster; ha: ClusterHa; relo
         { label: L('등록된 VM', 'VMs under HA'), value: String(ha.resources.length) },
         { label: L('그룹', 'Groups'), value: String(ha.groups.length) },
       ]} />
-      <div className="toolbar">
+      <PageActions>
         <button type="button" className="btn primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} />{L('VM을 HA에 등록', 'Add a VM to HA')}</button>
         <button type="button" className="btn" onClick={() => setGrouping(true)}>{L('HA 그룹 만들기', 'New HA group')}</button>
-      </div>
+      </PageActions>
       <NoticeBar notice={notice} />
       {ha.resources.length === 0 ? <div className="empty"><p>{L('HA에 등록된 VM이 없습니다.', 'No VM is under HA.')}</p></div> : (
         <div className="table-scroll"><table className="table compact-head">

@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import type { Cluster } from '../../api/types';
 import { netsegApi } from '../../api/netseg';
@@ -293,13 +294,12 @@ function NetSegBody({ c }: { c: Cluster }) {
                 <span className="stat-icon"><Icon name="link" size={18} /></span>
                 <div>
                   <h2 className="section-title">{L('네트워크 분리', 'Network segments')}</h2>
-                  <p className="muted small">{L('부서별로 망(VLAN)을 나누고 IP를 관리합니다. 풀은 정책 › 네트워크 격리에서 망을 고릅니다.',
-                    'Give departments their own network (VLAN) and manage its addresses. A pool picks its network under Policy › Network isolation.')}</p>
+                  <p className="muted small">{L('부서별 VLAN과 IP 주소를 관리합니다.', 'Manage VLANs and IP addresses by department.')}</p>
                 </div>
                 <div className="panel-actions">
                   <button type="button" className="btn" disabled={!v.zone} onClick={() => setCheckOpen(true)}><Icon name="search" size={16} />{L('노드 점검', 'Check nodes')}</button>
                   <button type="button" className="btn" onClick={() => setZoneOpen(true)}><Icon name="gear" size={16} />{L('SDN 영역', 'SDN zone')}</button>
-                  <button type="button" className="btn primary" disabled={!v.zone} onClick={() => setEdit('new')}><Icon name="plus" size={16} />{L('세그먼트 추가', 'Add segment')}</button>
+                  <PageActions><button type="button" className="btn primary" disabled={!v.zone} onClick={() => setEdit('new')}><Icon name="plus" size={16} />{L('세그먼트 추가', 'Add segment')}</button></PageActions>
                 </div>
               </div>
               <HowTo><ul>

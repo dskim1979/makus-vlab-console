@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { adminApi } from '../../api/admin';
@@ -42,15 +43,15 @@ export function ClusterFrame({ children, reload }: { children: (c: Cluster) => R
     <LoadState value={clusters} retry={clusters.reload}>
       {() => !current ? <div className="empty"><p>{t('cl.none')}</p></div> : (
         <>
-          <div className="toolbar">
+          <PageActions>
             {list.length > 1 && (
               <select aria-label={t('cl.pick')} value={current.id} onChange={(e) => pick(e.target.value)}>
                 {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             )}
-            {list.length === 1 && <span className="strong">{current.name}</span>}
+            {list.length === 1 && <span className="cluster-label" title={current.name}><Icon name="cluster" size={16} />{current.name}</span>}
             {reload && <button type="button" className="btn" onClick={reload}><Icon name="refresh" size={16} />{t('common.refresh')}</button>}
-          </div>
+          </PageActions>
           {!current.connected && <div className="alert small">{t('cl.disconnected')}</div>}
           {children(current)}
         </>

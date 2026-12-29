@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { useState } from 'react';
 import { adminApi } from '../../api/admin';
 import type { Cluster } from '../../api/types';
@@ -23,10 +24,10 @@ export function ClustersPage() {
 
   return (
     <>
-      <div className="toolbar">
-        <button type="button" className="btn primary" onClick={() => setAdding(true)}>{t('cluster.add')}</button>
+      <PageActions>
         <button type="button" className="btn" onClick={clusters.reload}><Icon name="refresh" size={16} />{t('common.refresh')}</button>
-      </div>
+        <button type="button" className="btn primary" onClick={() => setAdding(true)}>{t('cluster.add')}</button>
+      </PageActions>
       {notice && <div className="alert info" role="status">{notice}</div>}
 
       <LoadState value={clusters} retry={clusters.reload}>

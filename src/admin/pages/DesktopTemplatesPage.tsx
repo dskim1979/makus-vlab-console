@@ -69,8 +69,7 @@ function DesktopTemplates({ cluster }: { cluster: Cluster }) {
         const builds = d.builds.filter((b) => b.cluster_id === cluster.id);
         return (
           <>
-            <p className="muted small page-intro">{L('용도별 데스크톱을 클러스터에서 만듭니다. Linux는 골든 이미지, Windows는 템플릿이 됩니다.',
-              'Build a desktop for the job right on the cluster. Linux ends as a golden image, Windows as a template.')}</p>
+            <p className="muted small page-intro">{L('Linux 골든 이미지나 Windows 템플릿을 만듭니다.', 'Build a Linux golden image or a Windows template.')}</p>
             <div className="profile-grid desktpl-grid">
               {presets.map((p) => (
                 <div key={p.id} className="profile-card desktpl-card">

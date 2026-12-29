@@ -42,8 +42,7 @@ export function EnvCatalogPage() {
   const [tab, setTab] = useState<'catalog' | 'compat'>('catalog');
   return (
     <>
-      <p className="muted small page-intro">{L('골든 이미지마다 설치된 드라이버 · CUDA · 프레임워크 버전을 기록합니다.',
-        'What each golden image carries: driver, CUDA and framework versions.')}</p>
+      <p className="muted small page-intro">{L('골든 이미지별 드라이버 · CUDA · 프레임워크 버전을 기록합니다.', 'Track driver, CUDA and framework versions by golden image.')}</p>
       <HowTo><ul>
         <li>{L('드라이버 · CUDA · 프레임워크 버전이 서로 맞아야 돌아갑니다.', 'Research stacks run only when driver, CUDA and framework versions match.')}</li>
         <li>{L('버전 읽기로 VM 안에서 읽고, 노드와의 호환을 확인한 뒤 풀을 만드세요.', 'Read the versions inside the VM, check them against the nodes, then make the pool.')}</li>

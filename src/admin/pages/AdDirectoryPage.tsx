@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { useCallback, useEffect, useState } from 'react';
 import { adApi, adErrorText } from '../../api/adobjects';
 import type { AdKind, AdListKind, AdNode, AdObject, AdSource, NewGroup } from '../../api/adobjects';
@@ -87,10 +88,11 @@ export function AdDirectoryPage() {
           </select>)}
         {sources?.length === 1 && <span className="chip chip-accent">{sources[0].name}</span>}
         <button type="button" className="btn" onClick={test} disabled={!source}>{L('연결 확인', 'Test connection')}</button>
-        <span className="spacer" />
-        <button type="button" className="btn" disabled={!at} onClick={() => setMaking('ou')}>{L('새 OU', 'New OU')}</button>
-        <button type="button" className="btn" disabled={!at} onClick={() => setMaking('group')}>{L('새 그룹', 'New group')}</button>
-        <button type="button" className="btn primary" disabled={!at} onClick={() => setMaking('user')}>{L('새 사용자', 'New user')}</button>
+        <PageActions>
+          <button type="button" className="btn" disabled={!at} onClick={() => setMaking('ou')}>{L('새 OU', 'New OU')}</button>
+          <button type="button" className="btn" disabled={!at} onClick={() => setMaking('group')}>{L('새 그룹', 'New group')}</button>
+          <button type="button" className="btn primary" disabled={!at} onClick={() => setMaking('user')}>{L('새 사용자', 'New user')}</button>
+        </PageActions>
       </div>
       {notice && <div className={`alert small ${notice.kind === 'error' ? 'error' : 'info'}`} role="status">{notice.text}</div>}
       <p className="muted small">{L('바꾼 내용은 바로 디렉터리에 쓰이고 작업 기록에 남습니다.', 'Changes go straight to the directory and the audit log.')}</p>

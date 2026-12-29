@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { adminApi } from '../../api/admin';
@@ -13,7 +14,7 @@ import { useLoad } from '../../components/useLoad';
 import { useI18n } from '../../i18n';
 import { AddGoldenDialog, DeployDialog, RolloutDialog, VersionDialog } from './NextPages';
 import { CloneDialog } from './PoolDetailPage';
-import { Caret, Drop, Pager } from './TableKit';
+import { Drop, Pager } from './TableKit';
 import { osName } from './VmDetail';
 import { vmErrText } from './VmManage';
 
@@ -145,16 +146,7 @@ function TemplateList({ inv, reload, onOpen }: { inv: Inv; reload: () => void; o
   const behind = golden.reduce((n, r) => n + r.outdated, 0);
 
   return (
-    <>
-      <ol className="th-flow" aria-label={L('템플릿 흐름', 'Template flow')}>
-        <li><span className="th-step th-t1">1</span><div><b>{L('소스 VM 준비', 'Prepare a source VM')}</b>
-          <span>{L('VM 만들기 · 기본 제공에서 빌드', 'Make a VM or build a starter')}</span></div></li>
-        <li><span className="th-step th-t2">2</span><div><b>{L('봉인', 'Seal')}</b><span>{L('Windows sysprep · Linux cloud-init', 'Windows sysprep · Linux cloud-init')}</span></div></li>
-        <li><span className="th-step th-t3">3</span><div><b>{L('버전 발행', 'Publish a version')}</b><span>{L('예전 버전은 남고 되돌릴 수 있음', 'Earlier versions stay')}</span></div></li>
-        <li><span className="th-step th-t4">4</span><div><b>{L('풀에 적용', 'Apply to pools')}</b>
-          <span>{behind ? L(`예전 버전 데스크톱 ${behind}대`, `${behind} desktops behind`) : L('데스크톱 만들기 · 새 버전 적용', 'Make desktops · roll out')}</span></div></li>
-      </ol>
-
+    <div className="list-card">
       <div className="vt-bar">
         <div className="vt-row">
           <input className="vt-name" type="search" placeholder={L('이름 · VMID · 풀', 'Name · VMID · pool')} aria-label={L('검색', 'Search')} value={q}
@@ -171,11 +163,13 @@ function TemplateList({ inv, reload, onOpen }: { inv: Inv; reload: () => void; o
             </select>
           )}
           <button type="button" className="btn" onClick={reload}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
-          <button type="button" className="btn primary vt-create" onClick={() => act.open({ t: 'add' })}><Icon name="plus" size={16} />{L('VM에서 템플릿 등록', 'Register from a VM')}</button>
+          <PageActions><button type="button" className="btn primary" onClick={() => act.open({ t: 'add' })}><Icon name="plus" size={16} />{L('VM에서 템플릿 등록', 'Register from a VM')}</button></PageActions>
         </div>
         <div className="vt-row">
           <span className="vt-count">{L(`골든 이미지 ${golden.length} · PVE 템플릿 ${inv.rows.length - golden.length}`, `${golden.length} golden · ${inv.rows.length - golden.length} PVE`)}</span>
+          {behind > 0 && <span className="vt-st vt-st-offline">{L(`이전 버전 데스크톱 ${behind}대`, `${behind} desktops behind`)}</span>}
           <HowTo>
+            <p>{L('소스 VM 준비 → 봉인 → 버전 발행 → 풀에 적용', 'Prepare a VM → Seal → Publish a version → Apply to pools')}</p>
             <ul>
               <li>{L('골든 이미지는 평소처럼 켜서 고치고, 버전 발행으로 스냅샷을 남깁니다. 데스크톱은 그 버전의 전체 복제입니다.',
                 'Edit a golden image as a normal VM; publishing a version snapshots it. Desktops are full clones of that version.')}</li>
@@ -225,27 +219,29 @@ function TemplateList({ inv, reload, onOpen }: { inv: Inv; reload: () => void; o
                     <td className="vt-actions">
                       <button type="button" className="vt-link" disabled={r.kind === 'golden' && !r.golden?.current_version}
                         onClick={() => (r.golden ? act.open({ t: 'deploy', g: r.golden }) : act.open({ t: 'clone', r }))}>{L('데스크톱 만들기', 'Make desktops')}</button>
-                      <button type="button" className="vt-link" onClick={() => onOpen(r.key)}>{L('상세', 'Details')}</button>
-                      <Drop className="vt-more" label={<>{L('더보기', 'More')}<Caret /></>}>
-                        {(close) => r.golden ? (
-                          <>
-                            <button type="button" role="menuitem" onClick={() => { close(); act.open({ t: 'version', g: r.golden! }); }}>{L('새 버전 발행', 'Publish version')}</button>
-                            {(r.golden.rollout ?? []).filter((x) => x.outdated > 0).map((x) => (
-                              <button key={x.pool_id} type="button" role="menuitem" onClick={() => { close(); act.open({ t: 'roll', g: r.golden!, ...x }); }}>
-                                {L(`'${x.pool}'에 새 버전 적용 (${x.outdated})`, `Roll out to '${x.pool}' (${x.outdated})`)}</button>
-                            ))}
-                            <hr className="vt-sep" />
-                            <button type="button" role="menuitem" className="danger" onClick={() => {
-                              close();
-                              if (!window.confirm(L(`'${r.name}'을(를) 템플릿에서 뺄까요? VM과 버전(스냅샷)은 남습니다.`, `Unregister '${r.name}'? The VM and its versions stay.`))) return;
-                              nextApi.deleteGolden(r.golden!.id).then(() => { reload(); setNotice({ kind: 'info', text: L('등록을 해제했습니다.', 'Unregistered.') }); },
-                                (e) => setNotice({ kind: 'error', text: (e as Error).message }));
-                            }}>{L('등록 해제', 'Unregister')}</button>
-                          </>
-                        ) : (
-                          <p className="vt-menu-note">{L('PVE 템플릿은 버전 · 적용이 없습니다. 버전으로 관리하려면 템플릿이 아닌 VM을 골든 이미지로 등록하세요.',
-                            'PVE templates have no versions. Register a normal VM as a golden image to version it.')}</p>
-                        )}
+                      <Drop className="vt-more" ariaLabel={L(`${r.name} 더보기`, `More for ${r.name}`)} label="•••">
+                        {(close) => <>
+                          <button type="button" role="menuitem" onClick={() => { close(); onOpen(r.key); }}>{L('상세', 'Details')}</button>
+                          {r.golden ? (
+                            <>
+                              <button type="button" role="menuitem" onClick={() => { close(); act.open({ t: 'version', g: r.golden! }); }}>{L('새 버전 발행', 'Publish version')}</button>
+                              {(r.golden.rollout ?? []).filter((x) => x.outdated > 0).map((x) => (
+                                <button key={x.pool_id} type="button" role="menuitem" onClick={() => { close(); act.open({ t: 'roll', g: r.golden!, ...x }); }}>
+                                  {L(`'${x.pool}'에 새 버전 적용 (${x.outdated})`, `Roll out to '${x.pool}' (${x.outdated})`)}</button>
+                              ))}
+                              <hr className="vt-sep" />
+                              <button type="button" role="menuitem" className="danger" onClick={() => {
+                                close();
+                                if (!window.confirm(L(`'${r.name}'을(를) 템플릿에서 뺄까요? VM과 버전(스냅샷)은 남습니다.`, `Unregister '${r.name}'? The VM and its versions stay.`))) return;
+                                nextApi.deleteGolden(r.golden!.id).then(() => { reload(); setNotice({ kind: 'info', text: L('등록을 해제했습니다.', 'Unregistered.') }); },
+                                  (e) => setNotice({ kind: 'error', text: (e as Error).message }));
+                              }}>{L('등록 해제', 'Unregister')}</button>
+                            </>
+                          ) : (
+                            <p className="vt-menu-note">{L('PVE 템플릿은 버전 · 적용이 없습니다. 버전으로 관리하려면 템플릿이 아닌 VM을 골든 이미지로 등록하세요.',
+                              'PVE templates have no versions. Register a normal VM as a golden image to version it.')}</p>
+                          )}
+                        </>}
                       </Drop>
                     </td>
                   </tr>
@@ -261,7 +257,7 @@ function TemplateList({ inv, reload, onOpen }: { inv: Inv; reload: () => void; o
         </>
       )}
       {act.view}
-    </>
+    </div>
   );
 }
 

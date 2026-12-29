@@ -74,7 +74,7 @@ function Overview({ cluster }: { cluster: Cluster }) {
           <div className="cv">
             <div className="cv-cards">
               <section className="vd-card cv-info">
-                <header><span className="cv-tile cv-t-blue"><Icon name="cluster" size={18} /></span><h3>{L('기본 정보', 'Basics')}</h3></header>
+                <header><Icon name="cluster" size={18} /><h3>{L('기본 정보', 'Basics')}</h3></header>
                 <dl className="vd-kv">
                   <dt>{L('클러스터', 'Cluster')}</dt><dd className="strong">{cluster.name}</dd>
                   <dt>{L('노드', 'Nodes')}</dt><dd><b>{on.length}</b> / {ns.length} {L('온라인', 'online')}</dd>
@@ -83,7 +83,7 @@ function Overview({ cluster }: { cluster: Cluster }) {
                 </dl>
               </section>
               <section className="vd-card">
-                <header><span className="cv-tile cv-t-teal"><Icon name="cpu" size={18} /></span><h3>CPU</h3></header>
+                <header><Icon name="cpu" size={18} /><h3>CPU</h3></header>
                 <div className="cv-rings">
                   <Ring value={cpuUse} label={L('사용률', 'Use')} center={`${cores}`} sub={L('코어', 'cores')} />
                   <Ring value={given ? pct(vcpus, cores) : null} label={L('할당률', 'Allocated')} center={given && cores ? `${(vcpus / cores).toFixed(1)}:1` : '-'}
@@ -91,7 +91,7 @@ function Overview({ cluster }: { cluster: Cluster }) {
                 </div>
               </section>
               <section className="vd-card">
-                <header><span className="cv-tile cv-t-violet"><Icon name="memory" size={18} /></span><h3>{L('메모리', 'Memory')}</h3></header>
+                <header><Icon name="memory" size={18} /><h3>{L('메모리', 'Memory')}</h3></header>
                 <div className="cv-rings">
                   <Ring value={pct(memUsed, memTotal)} label={L('사용률', 'Use')} center={`${Math.round(memUsed / GB)}`} sub={`/ ${Math.round(memTotal / GB)} GB`} />
                   <Ring value={given ? pct(memGiven, memTotal) : null} label={L('할당률', 'Allocated')} center={given ? `${Math.round(memGiven / GB)}` : '-'}
@@ -99,7 +99,7 @@ function Overview({ cluster }: { cluster: Cluster }) {
                 </div>
               </section>
               <section className="vd-card">
-                <header><span className="cv-tile cv-t-amber"><Icon name="layers" size={18} /></span><h3>{L('스토리지', 'Storage')}</h3></header>
+                <header><Icon name="layers" size={18} /><h3>{L('스토리지', 'Storage')}</h3></header>
                 <div className="cv-store">
                   <Ring value={stTotal ? pct(stUsed, stTotal) : null} label={L('사용', 'Used')} center={stTotal ? `${Math.round(pct(stUsed, stTotal))}%` : '-'} sub={stTotal ? `${bytes(stUsed)} / ${bytes(stTotal)}` : ''} />
                   <ul className="cv-store-list">

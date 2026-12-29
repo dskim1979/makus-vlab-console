@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { useState } from 'react';
 import { AB_WHY_KO, accelBookingsApi, type ABSettings, type AccelBooking } from '../../api/accelBookings';
 import { buildsApi, ciSnippet, type ArtifactSettings, type CiKind, type CiLink, type CiLinkInput, type CiLinks } from '../../api/builds';
@@ -46,8 +47,7 @@ export function CiLinksPage() {
     <LoadState value={data} retry={data.reload}>
       {(d) => (
         <>
-          <p className="muted small page-intro">{L('CI(GitLab CI · Jenkins)가 커밋마다 빌드 팜에 빌드를 넣고 결과를 받아 갑니다.',
-            'A CI (GitLab CI, Jenkins) puts a build in the build farm per commit and reads its result.')}</p>
+          <p className="muted small page-intro">{L('커밋마다 CI에서 빌드를 요청하고 결과를 받습니다.', 'CI submits a build and retrieves results for each commit.')}</p>
           <HowTo><ul>
             <li>{L('연결마다 풀 하나와 실행 사용자가 정해집니다.', 'Each connection has one pool and one user it runs as.')}</li>
             <li>{L('토큰은 그 연결의 빌드만 넣고 읽을 수 있습니다.', 'Its token can only send and read that connection\'s builds.')}</li>
@@ -55,17 +55,17 @@ export function CiLinksPage() {
             <li>{L('빌드 VM에서 그 커밋을 받아(git fetch · checkout) 빌드하세요.', 'Fetch and check out that commit on the build VM.')}</li>
             <li>{L('결과물은 결과물 보관 규칙대로 남고, CI가 내려받을 수 있습니다.', 'Results are kept by the 결과물 보관 rules and the CI can download them.')}</li>
           </ul></HowTo>
-          <div className="toolbar">
-            <button type="button" className="btn primary" disabled={d.pools.length === 0} onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('연결 만들기', 'New connection')}</button>
+          <PageActions>
             <button type="button" className="btn" onClick={data.reload}><Icon name="refresh" size={16} /></button>
-          </div>
+            <button type="button" className="btn primary" disabled={d.pools.length === 0} onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('연결 만들기', 'New connection')}</button>
+          </PageActions>
           {err && <div className="alert small error" role="alert">{err}</div>}
           {d.links.length === 0 ? <div className="empty"><p>{d.pools.length === 0 ? L('빌드 팜 풀이 없습니다. 먼저 풀을 만드세요.', 'No build farm pool yet.') : L('CI 연결이 없습니다.', 'No CI connections.')}</p></div> : (
             <div className="table-scroll"><table className="table compact-head">
               <thead><tr><th>{L('연결', 'Connection')}</th><th>{L('풀 · 실행 사용자', 'Pool · runs as')}</th><th>{L('명령', 'Command')}</th><th>{L('토큰', 'Token')}</th><th>{L('최근 사용', 'Last used')}</th><th className="actions" /></tr></thead>
               <tbody>{d.links.map((l) => (
                 <tr key={l.id} className={l.enabled ? '' : 'row-off'}>
-                  <td><span className="strong">{l.name}</span><br /><span className="chip chip-accent">{ciKindText(l.kind)}</span>{!l.enabled && <span className="chip chip-gap">{L('꺼짐', 'off')}</span>}</td>
+                  <td><span className="strong">{l.name}</span><br /><span className="chip chip-accent">{ciKindText(l.kind)}</span>{!l.enabled && <span className="chip chip-neutral chip-gap">{L('꺼짐', 'off')}</span>}</td>
                   <td>{l.pool ?? l.pool_id}<br /><span className="muted small">{l.owner}</span></td>
                   <td><code className="code">{l.command}</code>{l.allow_command && <div className="muted small">{L('CI가 명령을 바꿀 수 있음', 'the CI may send its own command')}</div>}</td>
                   <td className="nowrap"><code className="code">mci_…{l.token_hint}</code>{l.expires_at && <div className="muted small">{L('만료', 'expires')} {when(l.expires_at)}</div>}</td>
@@ -261,9 +261,9 @@ function ArtifactDialog({ e, onClose, onDone }: { e: { scope: string; name: stri
 const KIND_TEXT: Record<string, [string, string]> = { gpu: ['GPU', 'GPU'], npu: ['NPU', 'NPU'], fpga: ['FPGA', 'FPGA'], board: ['보드', 'Board'] };
 
 export function bookingStatus(r: AccelBooking, L: (ko: string, en: string) => string) {
-  if (r.status === 'approved' && r.finished_at) return <span className="chip">{r.error ? L('시작 못 함', 'failed') : L('끝남', 'ended')}</span>;
+  if (r.status === 'approved' && r.finished_at) return <span className={r.error ? 'chip chip-danger' : 'chip chip-neutral'}>{r.error ? L('시작 못 함', 'failed') : L('끝남', 'ended')}</span>;
   if (r.status === 'approved' && r.started_at) return <span className="chip chip-on">{L('사용 중', 'in use')}</span>;
-  return <span className={`chip ${r.status === 'approved' ? 'chip-accent' : r.status === 'pending' ? 'chip-warn' : ''}`}>
+  return <span className={`chip ${r.status === 'approved' ? 'chip-accent' : r.status === 'pending' ? 'chip-warn' : 'chip-neutral'}`}>
     {{ pending: L('승인 대기', 'pending'), approved: L('예약됨', 'booked'), rejected: L('거절', 'rejected'), cancelled: L('취소', 'cancelled') }[r.status]}</span>;
 }
 

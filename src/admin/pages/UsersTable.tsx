@@ -115,7 +115,7 @@ export function UsersTablePage() {
   }
 
   return (
-    <>
+    <div className="list-card">
       <PageActions>
         {dirOn && <button type="button" className="btn" disabled={busy} onClick={sync}><Icon name="refresh" size={16} />{L('디렉터리 동기화', 'Sync directory')}</button>}
         <button type="button" className="btn" onClick={() => setImporting(true)}><Icon name="download" size={16} />{L('가져오기', 'Import')}</button>
@@ -208,7 +208,7 @@ export function UsersTablePage() {
                         </td>
                         <td className="vt-actions">
                           <button type="button" className="vt-link" onClick={() => setEditing(u)}>{L('편집', 'Edit')}</button>
-                          <Drop className="vt-more" label={<>{L('더보기', 'More')}<Caret /></>}>
+                          <Drop className="vt-more" ariaLabel={L(`${u.username} 더보기`, `More for ${u.username}`)} label="•••">
                             {(close) => (
                               <>
                                 {!ext && <button type="button" role="menuitem" onClick={() => { close(); setPwFor(u); }}>{L('비밀번호 재설정', 'Reset password')}</button>}
@@ -253,7 +253,7 @@ export function UsersTablePage() {
         if (!window.confirm(L(`${chosen.length}명의 부서를 '${name}'(으)로 바꿀까요?`, `Move ${chosen.length} to '${name}'?`))) return;
         void each(chosen, L(`부서 '${name}' 지정`, `department '${name}'`), (u) => usersApi.update(u.username, { department_id: id }));
       }} />}
-    </>
+    </div>
   );
 }
 

@@ -142,14 +142,6 @@
 }
 
 /* 가상머신 > 이미지 > 템플릿 (TemplateHub.tsx) */
-.th-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin: 0 0 1rem; padding: 0; list-style: none; }
-.th-flow li { display: flex; align-items: center; gap: .65rem; padding: .75rem .85rem; background: var(--surface); border: 1px solid var(--border);
-  border-radius: 12px; box-shadow: var(--shadow-1); min-width: 0; }
-.th-flow li div { display: flex; flex-direction: column; min-width: 0; }
-.th-flow b { font-size: var(--fs-sm); }
-.th-flow span:not(.th-step) { font-size: var(--fs-xs); color: var(--subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.th-step { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: #fff; font-weight: 700; flex: none; }
-.th-t1 { background: var(--tile-blue); } .th-t2 { background: var(--tile-violet); } .th-t3 { background: var(--tile-teal); } .th-t4 { background: var(--tile-amber); }
 .th-name { display: flex; align-items: center; gap: .55rem; min-width: 15rem; }
 .th-name > span { display: flex; flex-direction: column; min-width: 0; }
 .th-sub { display: inline-flex; align-items: center; gap: .4rem; margin-top: .1rem; }
@@ -160,7 +152,6 @@
 .th-pools { max-width: 14rem; font-size: var(--fs-xs); }
 .th-behind { margin-left: .35rem; }
 .th-next { margin: 0; padding-left: 1.1rem; font-size: var(--fs-sm); display: flex; flex-direction: column; gap: .35rem; }
-@media (max-width: 900px) { .th-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* 사용자 > 사용자 목록 (UsersTable.tsx) */
 .vt-btns { display: inline-flex; gap: .45rem; flex-wrap: wrap; }
@@ -230,8 +221,6 @@
 .cv { display: flex; flex-direction: column; gap: .9rem; }
 .cv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr)); gap: .9rem; }
 .cv-cards .vd-card > header { gap: .55rem; }
-.cv-tile { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: #fff; flex: none; }
-.cv-t-blue { background: var(--tile-blue); } .cv-t-teal { background: var(--tile-teal); } .cv-t-violet { background: var(--tile-violet); } .cv-t-amber { background: var(--tile-amber); }
 .cv-info .vd-kv b { font-variant-numeric: tabular-nums; }
 .cv-rings { display: flex; justify-content: space-around; gap: .5rem; }
 .cv-ring { display: flex; flex-direction: column; align-items: center; margin: 0; }

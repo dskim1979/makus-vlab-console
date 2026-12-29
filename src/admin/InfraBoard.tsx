@@ -95,16 +95,16 @@ function Strip({ s, d }: { s: Summary; d?: Infra }) {
       {d && (
         <KCell label={t('inf.cpu')} value={`${avg('cpu_pct').toFixed(1)}%`}
           sub={t('inf.nodesOnline').replace('{n}', String(online.length)).replace('{total}', String(d.nodes.length))}
-          spark={d.history.map((p) => p.cpu_pct)} color={SERIES[0]} max={100} />
+          spark={d.history.map((p) => p.cpu_pct)} max={100} />
       )}
       {d && (
         <KCell label={t('inf.mem')} value={`${avg('mem_pct').toFixed(1)}%`} sub={memTotal ? `${bytes(memUsed)} / ${bytes(memTotal)}` : ''}
-          spark={d.history.map((p) => p.mem_pct)} color={SERIES[1]} max={100} />
+          spark={d.history.map((p) => p.mem_pct)} max={100} />
       )}
-      {d && <KCell label={t('inf.vms')} value={String(last?.vms_running ?? '-')} sub={t('inf.vmsSub')} spark={d.history.map((p) => p.vms_running)} color={SERIES[3]} />}
+      {d && <KCell label={t('inf.vms')} value={String(last?.vms_running ?? '-')} sub={t('inf.vmsSub')} spark={d.history.map((p) => p.vms_running)} />}
       <KCell label={t('inf.sessionsNow')} to="/admin/ops/sessions" value={String(nowSessions)}
         sub={t('sum.sessionsToday').replace('{n}', String(s.sessions_today))}
-        spark={d?.sessions.map((p) => p.sessions)} color={SERIES[0]} />
+        spark={d?.sessions.map((p) => p.sessions)} />
       <KCell label={t('sum.desktops')} to="/admin/machines/list/status" value={String(s.desktops.total)}
         sub={`${t('sum.assignedOf').replace('{n}', String(s.desktops.assigned))} · ${t('dash.pools').replace('{n}', String(s.pools.total))}`} />
       <KCell label={t('sum.users')} to="/admin/users/list" value={String(s.users.total)} sub={t('sum.enabledOf').replace('{n}', String(s.users.enabled))} />
@@ -117,15 +117,15 @@ function Strip({ s, d }: { s: Summary; d?: Infra }) {
   );
 }
 
-function KCell({ label, value, sub, to, tone = '', spark, color, max }: {
-  label: string; value: string; sub?: string; to?: string; tone?: string; spark?: number[]; color?: string; max?: number;
+function KCell({ label, value, sub, to, tone = '', spark, max }: {
+  label: string; value: string; sub?: string; to?: string; tone?: string; spark?: number[]; max?: number;
 }) {
   const body = (
     <>
       <span className="kcell-l">{label}</span>
       <span className={`kcell-v ${tone}`}>{value}</span>
       {sub && <span className="kcell-s">{sub}</span>}
-      {spark && color && <Sparkline points={spark} color={color} max={max} />}
+      {spark && <Sparkline points={spark} color="var(--accent)" max={max} />}
     </>
   );
   return to ? <Link to={to} className="kcell">{body}</Link> : <div className="kcell">{body}</div>;
@@ -148,7 +148,7 @@ function Board({ d, s, rs }: { d: Infra; s: Summary; rs: ReturnType<typeof useLo
       <div className="dgrid row-b">
         <Panel className="c5" title={t('inf.clusterTrend')}>
           <Legend series={cluster.map((x) => ({ ...x, value: x.points.length ? `${x.points[x.points.length - 1].v.toFixed(1)}%` : undefined }))} />
-          <TimeSeries series={cluster} unit="%" max={100} area height={168} fmtTime={f.chart} empty={empty} />
+          <TimeSeries series={cluster} unit="%" max={100} height={168} fmtTime={f.chart} empty={empty} />
         </Panel>
         <Panel className="c4" title={t('inf.nodeCpu')} to="/admin/cluster/nodes">
           <Legend series={perNode.map((x) => ({ name: x.name, color: x.color }))} />
@@ -186,7 +186,7 @@ function Board({ d, s, rs }: { d: Infra; s: Summary; rs: ReturnType<typeof useLo
             <div className="nrow nhead"><span>{t('inf.node')}</span><span>CPU</span><span>{t('inf.mem')}</span><span>{t('inf.disk')}</span></div>
             {d.nodes.map((n) => (
               <div key={n.name} className="nrow">
-                <span className="strong"><span className={`state-dot ${n.status === 'online' ? 'ok' : 'bad'}`} />{n.name}</span>
+                <span className="strong">{n.name}<br /><span className={`st-badge ${n.status === 'online' ? 'st-ok' : 'st-danger'}`}>{t(n.status === 'online' ? 'cl.online' : 'cl.offline')}</span></span>
                 <Bar v={n.cpu_pct} /><Bar v={n.mem_pct} /><Bar v={n.disk_pct} />
               </div>
             ))}

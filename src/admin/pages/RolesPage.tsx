@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { useMemo, useState } from 'react';
 import { usersApi, type Account, type Permission, type Role, type RoleTemplate } from '../../api/users';
 import { Dialog } from '../../components/Dialog';
@@ -58,10 +59,10 @@ export function RolesPage() {
         <li>{L('기본 역할(관리자 · 사용자 · 조회 전용)은 바꿀 수 없습니다.', 'The built-in roles (administrator, user, read-only) cannot change.')}</li>
         <li>{L('자기 권한보다 넓은 역할은 만들 수 없습니다.', 'Nobody can make a role wider than their own permissions.')}</li>
       </ul></HowTo>
-      <div className="toolbar">
-        <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('역할 만들기', 'Add role')}</button>
+      <PageActions>
         <button type="button" className="btn" onClick={() => { roles.reload(); users.reload(); }}><Icon name="refresh" size={16} />{t('common.refresh')}</button>
-      </div>
+        <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('역할 만들기', 'Add role')}</button>
+      </PageActions>
       {notice && <div className={`alert small ${notice.kind === 'error' ? 'error' : 'info'}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.text}</div>}
       <LoadState value={roles} retry={roles.reload}>
         {(list) => (

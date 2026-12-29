@@ -1,3 +1,4 @@
+import { HowTo } from '../../components/HowTo';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { adminApi } from '../../api/admin';
 import type { Cluster, NetRule, PoolPolicy } from '../../api/types';
@@ -96,8 +97,8 @@ function PoolCard({ p, m, fs, hot, onPick }: { p: MapPool; m: NetMap; fs: Findin
       <div className="nm-pool-head">
         <span className="strong">{p.name}</span>
         {p.isolation
-          ? <span className="nm-tag nm-tag-ok"><Icon name="shield" size={13} />{L('격리', 'Isolated')}</span>
-          : <span className="nm-tag nm-tag-bad"><Icon name="shield" size={13} />{L('격리 꺼짐', 'Not isolated')}</span>}
+          ? <span className="nm-tag nm-tag-ok">{L('격리', 'Isolated')}</span>
+          : <span className="nm-tag nm-tag-bad">{L('격리 꺼짐', 'Not isolated')}</span>}
         {w && <span className={`nm-dot ${LEVEL[w].cls}`} aria-label={L(LEVEL[w].ko, LEVEL[w].en)}>{fs.filter((f) => f.level === w).length}</span>}
         <button type="button" className="btn-ghost small nm-edit" onClick={(e) => { e.stopPropagation(); edit(p.id); }}>
           <Icon name="gear" size={13} />{L('규칙', 'Rules')}</button>
@@ -407,8 +408,8 @@ function RuleTable({ m }: { m: NetMap }) {
           });
         })}</tbody>
       </table>
-      <p className="muted small">{L('격리된 풀은 표에 없는 들어오는 통신을 모두 막습니다. 차단 규칙은 허용 규칙보다 먼저 적용됩니다(게이트웨이 접속은 막지 않습니다).',
-        'Isolated pools drop all inbound traffic not listed. Drop rules go before the allows (the gateway is never dropped).')}</p>
+      <HowTo><p className="muted small">{L('격리된 풀은 표에 없는 들어오는 통신을 모두 막습니다. 차단 규칙은 허용 규칙보다 먼저 적용됩니다(게이트웨이 접속은 막지 않습니다).',
+        'Isolated pools drop all inbound traffic not listed. Drop rules go before the allows (the gateway is never dropped).')}</p></HowTo>
     </div>
   );
 }
@@ -448,8 +449,8 @@ function PoolMatrix({ m }: { m: NetMap }) {
           </tr>
         ))}</tbody>
       </table>
-      <p className="muted small">{L('칸을 누르면 받는 풀의 규칙을 고칩니다. "열림"은 격리가 꺼진 풀이라 누구나 들어올 수 있다는 뜻입니다.',
-        'Click a cell to edit the receiving pool\'s rules. "Open" means that pool is not isolated: anyone gets in.')}</p>
+      <HowTo><p className="muted small">{L('칸을 누르면 받는 풀의 규칙을 고칩니다. "열림"은 격리가 꺼진 풀이라 누구나 들어올 수 있다는 뜻입니다.',
+        'Click a cell to edit the receiving pool\'s rules. "Open" means that pool is not isolated: anyone gets in.')}</p></HowTo>
     </div>
   );
 }

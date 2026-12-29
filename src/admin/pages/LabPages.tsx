@@ -1,3 +1,5 @@
+import { HowTo } from '../../components/HowTo';
+import { PageActions } from '../../components/PageHead';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { adminApi } from '../../api/admin';
@@ -59,10 +61,10 @@ export function LabsPage() {
       {(list) => {
         return (
           <>
-            <div className="toolbar">
-              <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{t('lab.add')}</button>
+            <PageActions>
               <button type="button" className="btn" onClick={labs.reload}><Icon name="refresh" size={16} />{t('common.refresh')}</button>
-            </div>
+              <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{t('lab.add')}</button>
+            </PageActions>
             <SettingsStatus items={[
               { label: t('lab.rooms'), value: String(list.length) },
               { label: t('lab.terminals'), value: String(list.reduce((a, l) => a + l.terminals, 0)) },
@@ -224,8 +226,7 @@ export function TerminalsPage() {
                       : t(s === '' ? 'term.all' : s === 'pending' ? 'term.pending' : 'term.approved')}</button>
                 ))}
               </div>
-              <span className="spacer" />
-              <button type="button" className="btn primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} />{t('term.add')}</button>
+              <PageActions><button type="button" className="btn primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} />{t('term.add')}</button></PageActions>
             </div>
             {notice && <div className={`alert small ${notice.kind === 'error' ? 'error' : 'info'}`}>{notice.text}</div>}
             {chosen.length > 0 && <BulkActions ids={chosen} labs={labList} onClear={() => setPicked([])}
@@ -252,7 +253,7 @@ export function TerminalsPage() {
                           </select>
                         </td>
                         <td>{x.state === 'pending' ? <span className="chip chip-warn">{t('term.pending')}</span>
-                          : x.state === 'rejected' ? <span className="chip">{pickL('거절됨', 'Refused')}</span> : <span className="chip chip-ok">{t('term.approved')}</span>}</td>
+                          : x.state === 'rejected' ? <span className="chip chip-neutral">{pickL('거절됨', 'Refused')}</span> : <span className="chip chip-ok">{t('term.approved')}</span>}</td>
                         <td><AgentStatus terminal={x} /></td>
                         <td><KeyDelivery terminal={x} /></td>
                         <td className="small nowrap">{ago(x.last_seen)}</td>
@@ -270,7 +271,7 @@ export function TerminalsPage() {
                 </table>
               </div>
             )}
-            <p className="muted small">{t('term.note')}</p>
+            <HowTo><p>{t('term.note')}</p></HowTo>
             {keyOf && <KeyDialog terminal={keyOf.terminal} kioskKey={keyOf.key} onClose={() => setKeyOf(null)} />}
             {shown && <TerminalDetail terminal={shown} labName={labList.find((l) => l.id === shown.lab_id)?.name ?? '-'} onClose={() => setDetail(null)} onChanged={terms.reload} />}
             {adding && <TerminalDialog labs={labList} defaultLab={labFilter} onClose={() => setAdding(false)} onDone={() => { setAdding(false); terms.reload(); labs.reload(); }} />}
@@ -374,8 +375,7 @@ export function LabSchedulesPage() {
                 <option value="">{t('term.allLabs')}</option>
                 {labList.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
-              <span className="spacer" />
-              <button type="button" className="btn primary" disabled={!labList.length || !poolList.length} onClick={() => setEditing('new')}><Icon name="plus" size={16} />{t('sch.add')}</button>
+              <PageActions><button type="button" className="btn primary" disabled={!labList.length || !poolList.length} onClick={() => setEditing('new')}><Icon name="plus" size={16} />{t('sch.add')}</button></PageActions>
             </div>
             {notice && <div className={`alert small ${notice.kind === 'error' ? 'error' : 'info'}`} role="status">{notice.text}</div>}
             <Timetable list={list} colorOf={colorOf} showLab={!labId} onPick={(x) => setEditing(x)} />
@@ -386,7 +386,7 @@ export function LabSchedulesPage() {
                   <tbody>
                     {list.map((x) => (
                       <tr key={x.id} className={x.enabled ? '' : 'row-off'}>
-                        <td><span className="sch-key" style={{ background: colorOf(x.pool_id) }} /><span className="strong">{x.title || t('lab.untitled')}</span>{!x.enabled && <span className="chip">{t('sch.off')}</span>}</td>
+                        <td><span className="sch-key" style={{ background: colorOf(x.pool_id) }} /><span className="strong">{x.title || t('lab.untitled')}</span>{!x.enabled && <span className="chip chip-neutral chip-gap">{t('sch.off')}</span>}</td>
                         <td>{x.lab}</td>
                         <td>{x.pool}<br /><span className="muted small">{x.pool_type ? t(`pooltype.${x.pool_type}` as MessageKey) : ''}</span></td>
                         <td className="nowrap">{x.weekdays.map((d) => t(DAYS[d])).join(' ')}</td>
@@ -405,7 +405,7 @@ export function LabSchedulesPage() {
                 </table>
               </div>
             )}
-            <p className="muted small">{t('sch.note')}</p>
+            <HowTo><p>{t('sch.note')}</p></HowTo>
             {editing && <ScheduleDialog item={editing === 'new' ? null : editing} labs={labList} pools={poolList} defaultLab={labId}
               onClose={() => setEditing(null)} onDone={() => { setEditing(null); scheds.reload(); labs.reload(); }} />}
           </>
@@ -526,7 +526,7 @@ export function ScheduledPoolsPage() {
         return (
           <>
             <div className="toolbar">
-              <Link className="btn primary" to="/admin/pools/list"><Icon name="plus" size={16} />{t('spool.create')}</Link>
+              <PageActions><Link className="btn primary" to="/admin/pools/list"><Icon name="plus" size={16} />{t('spool.create')}</Link></PageActions>
               <Link className="btn" to="/admin/labs/schedules">{t('spool.toSchedules')}</Link>
             </div>
             <p className="muted small">{t('spool.intro')}</p>

@@ -1,3 +1,5 @@
+import { HowTo } from '../../components/HowTo';
+import { PageActions } from '../../components/PageHead';
 import { useState } from 'react';
 import { adminApi } from '../../api/admin';
 import { cableReadText, errorCode, jtagApi } from '../../api/jtag';
@@ -25,9 +27,9 @@ function useL() {
 
 export function GatewayStateChip({ state }: { state: GatewayState }) {
   const { L } = useL();
-  if (state === 'up') return <span className="chip chip-free">{L('정상', 'up')}</span>;
+  if (state === 'up') return <span className="chip chip-ok">{L('정상', 'up')}</span>;
   if (state === 'down') return <span className="chip chip-warn">{L('응답 없음', 'down')}</span>;
-  return <span className="chip">{L('점검 전', 'not checked')}</span>;
+  return <span className="chip chip-neutral">{L('점검 전', 'not checked')}</span>;
 }
 
 export function JtagGatewaysPage() {
@@ -46,20 +48,20 @@ export function JtagGatewaysPage() {
     <LoadState value={gws} retry={gws.reload}>
       {(list) => (
         <>
-          <p className="muted small page-intro">{L('JTAG 케이블을 모아 hw_server · XVC · jtagd로 공유하는 VM입니다.', 'VMs that hold JTAG cables and share them over hw_server, XVC or jtagd.')}</p>
-          <details className="small">
-            <summary>{L('구성 안내', 'Setup notes')}</summary>
-            <ul style={{ margin: '4px 0', paddingLeft: 20 }}>
+          <p className="muted small page-intro">{L('게이트웨이 VM으로 JTAG 케이블을 공유합니다.', 'Share JTAG cables through gateway VMs.')}</p>
+          <HowTo>
+            <ul>
+              <li>{L('hw_server · XVC · jtagd를 지원합니다.', 'Supports hw_server, XVC and jtagd.')}</li>
               <li>{L('빌드하지 않고 프로그래밍 · 디버그만 중계합니다. 합성은 연구자 VM이나 빌드 팜에서.', 'Relays programming and debug only; synthesis runs in the researcher\'s VM or the build farm.')}</li>
               <li>{L('Vivado Lab Edition만 설치. 2–4 vCPU, 4–8 GB.', 'Vivado Lab Edition only. 2-4 vCPU, 4-8 GB.')}</li>
               <li>{L('케이블이 많으면 PCIe USB 컨트롤러를 통째로 넘깁니다.', 'With many cables, pass a whole PCIe USB controller.')}</li>
               <li>{L('늘릴 때는 CPU 대신 컨트롤러 · 게이트웨이를 나눕니다. 게이트웨이당 10–20개.', 'Scale by splitting controllers and gateways, not CPU: 10-20 cables each.')}</li>
             </ul>
-          </details>
-          <div className="toolbar">
-            <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('게이트웨이 추가', 'Add gateway')}</button>
+          </HowTo>
+          <PageActions>
             <button type="button" className="btn" onClick={gws.reload}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
-          </div>
+            <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('게이트웨이 추가', 'Add gateway')}</button>
+          </PageActions>
           <SettingsStatus items={[
             { label: L('게이트웨이', 'Gateways'), value: String(list.length) },
             { label: L('정상', 'Up'), value: String(list.filter((g) => g.state === 'up').length), tone: 'ok' },
@@ -126,7 +128,7 @@ function GatewayCard({ g, when, act, onEdit }: { g: JtagGateway; when: (s: strin
       {failed && <div className="alert small error" role="alert">
         {L(`${when(g.cables_error_at ?? null)} 케이블 찾기 실패: `, `Cable read failed ${when(g.cables_error_at ?? null)}: `)}{cableReadText(g.cables_error_code || undefined, g.cables_error ?? '', L)}
 </div>}
-      {g.cables.length > 0 && <div style={failed ? { opacity: 0.6 } : undefined}><CableTable cables={g.cables} /></div>}
+      {g.cables.length > 0 && <CableTable cables={g.cables} />}
       <p className="muted small">{L(`이 게이트웨이의 보드 ${g.boards.length}개`, `${g.boards.length} boards on this gateway`)}{g.boards.length ? `: ${g.boards.map((b) => `${b.name}${b.cable_serial ? ` (${b.cable_serial})` : ''}${b.lent ? L(' · 대여 중', ' · lent') : ''}`).join(', ')}` : ''}</p>
       {adding && <PassthroughDialog g={g} onClose={() => setAdding(false)} onDone={(restart) => {
         setAdding(false);
