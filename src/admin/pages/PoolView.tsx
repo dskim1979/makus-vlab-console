@@ -1,3 +1,4 @@
+import { ListTools } from '../../components/ListTools';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { adminApi } from '../../api/admin';
@@ -146,8 +147,7 @@ export function PoolDetailPage({ poolId }: { poolId: string }) {
 
       {view === 'desktops' && pool && (
         <>
-          <div className="vt-row pv-toolbar">
-            <button type="button" className="btn" onClick={reload}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
+          <PageActions>
             <Drop className="btn primary" align="left" label={<><Icon name="plus" size={16} />{L('데스크톱 추가', 'Add desktops')}<Caret /></>}>
               {(close) => (
                 <>
@@ -156,13 +156,11 @@ export function PoolDetailPage({ poolId }: { poolId: string }) {
                 </>
               )}
             </Drop>
-            <span className="vt-create vt-btns">
+          </PageActions>
+          <Desktops reload={reload} actions={<span className="vt-btns">
               {resettable && <button type="button" className="btn" onClick={resetAll}>{t('reset.pool')}</button>}
               {missing > 0 && <button type="button" className="btn danger" onClick={prune}>{t('desk.prune').replace('{n}', String(missing))}</button>}
-            </span>
-          </div>
-
-          <Desktops pool={pool} list={list} loaded={desks} usage={usage} joinRows={joinRows} logonRows={logonRows} sessions={sessions.state === 'ok' ? sessions.data : []}
+            </span>} pool={pool} list={list} loaded={desks} usage={usage} joinRows={joinRows} logonRows={logonRows} sessions={sessions.state === 'ok' ? sessions.data : []}
             maxSessions={grants.state === 'ok' ? grants.data.max_sessions : null} users={users.state === 'ok' ? users.data : []}
             onConsole={(d) => adminConsole.start({ id: d.id, name: d.name })}
             onAct={run} />
@@ -171,11 +169,11 @@ export function PoolDetailPage({ poolId }: { poolId: string }) {
 
       {view === 'access' && pool && (
         <>
-          <div className="vt-row pv-toolbar">
+          <PageActions>
             <button type="button" className="btn primary" disabled={grants.state !== 'ok'} onClick={() => setDlg('user')}><Icon name="users" size={16} />{L('사용자 추가', 'Add users')}</button>
             <button type="button" className="btn" disabled={grants.state !== 'ok'} onClick={() => setDlg('department')}>{L('부서 추가', 'Add department')}</button>
             {dirOn.state === 'ok' && dirOn.data && <button type="button" className="btn" disabled={grants.state !== 'ok'} onClick={() => setDlg('group')}>{L('그룹 추가', 'Add group')}</button>}
-          </div>
+          </PageActions>
           <Grants pool={pool} loaded={grants} onRemove={(g, label) => {
             if (grants.state !== 'ok' || !window.confirm(L(`'${label}'의 이용 권한을 뺄까요?`, `Remove access of '${label}'?`))) return;
             void saveGrants(grants.data.grants.filter((x) => !(x.subject_type === g.subject_type && x.subject_id === g.subject_id)), L(`'${label}'을(를) 뺐습니다.`, `Removed '${label}'.`));
@@ -201,7 +199,8 @@ export function PoolDetailPage({ poolId }: { poolId: string }) {
   );
 }
 
-function Desktops({ pool, list, loaded, usage, joinRows, logonRows, sessions, maxSessions, users, onConsole, onAct }: {
+function Desktops({ reload, actions, pool, list, loaded, usage, joinRows, logonRows, sessions, maxSessions, users, onConsole, onAct }: {
+  reload: () => void; actions: React.ReactNode;
   pool: Pool; list: AdminDesktop[]; loaded: ReturnType<typeof useLoad<AdminDesktop[]>>; usage: Map<string, AdminDesktop['usage']>;
   joinRows: Record<string, DomainJoin>; logonRows: Record<string, LogonInstall>; sessions: { desktop_id: string | null; ended_at: string | null }[]; maxSessions: number | null;
   users: AssignableUser[]; onConsole: (d: AdminDesktop) => void; onAct: (fn: () => Promise<unknown>, ok: string) => void;
@@ -220,21 +219,20 @@ function Desktops({ pool, list, loaded, usage, joinRows, logonRows, sessions, ma
 
   return (
     <section className="vd-card pv-desks">
-      <header>
-        <h3>{L('데스크톱', 'Desktops')} <span className="muted small">{list.length}</span></h3>
-        <span className="vd-head-tools">
-          <input type="search" className="pv-search" placeholder={L('이름 · VMID · 사용자', 'Name · VMID · user')} aria-label={L('데스크톱 검색', 'Search desktops')}
-            value={q} onChange={(e) => setQ(e.target.value)} />
-          <select value={state} onChange={(e) => setState(e.target.value)} aria-label={L('상태', 'State')}>
-            <option value="">{L('상태 전체', 'All states')}</option>
-            <option value="on">{L('켜짐', 'On')}</option>
-            <option value="stopped">{L('꺼짐', 'Stopped')}</option>
-            <option value="provisioning">{L('준비 중', 'Preparing')}</option>
-            <option value="missing">{L('삭제됨', 'Deleted')}</option>
-            <option value="error">{L('오류', 'Error')}</option>
-          </select>
-        </span>
-      </header>
+      <div className="vt-row list-bar">
+        <input type="search" className="pv-search vt-search" placeholder={L('이름 · VMID · 사용자', 'Name · VMID · user')} aria-label={L('데스크톱 검색', 'Search desktops')}
+          value={q} onChange={(e) => setQ(e.target.value)} />
+        <select value={state} onChange={(e) => setState(e.target.value)} aria-label={L('상태', 'State')}>
+          <option value="">{L('상태 전체', 'All states')}</option>
+          <option value="on">{L('켜짐', 'On')}</option>
+          <option value="stopped">{L('꺼짐', 'Stopped')}</option>
+          <option value="provisioning">{L('준비 중', 'Preparing')}</option>
+          <option value="missing">{L('삭제됨', 'Deleted')}</option>
+          <option value="error">{L('오류', 'Error')}</option>
+        </select>
+        {actions}
+        <ListTools count={rows.length} total={list.length} reload={reload} />
+      </div>
       <LoadState value={loaded} retry={loaded.reload}>
         {() => rows.length === 0 ? <p className="muted small">{list.length ? L('조건에 맞는 데스크톱이 없습니다.', 'Nothing matches.') : t('desk.empty')}</p> : (
           <div className="table-scroll">
@@ -353,7 +351,7 @@ function Grants({ pool, loaded, onRemove }: {
     <section className="vd-card pv-grants">
       <header>
         <h3>{L('이용 권한', 'Access')}</h3>
-        <input type="search" className="pv-search" placeholder={L('찾기', 'Find')} aria-label={L('권한 찾기', 'Find')} value={q} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" className="pv-search vt-search" placeholder={L('찾기', 'Find')} aria-label={L('권한 찾기', 'Find')} value={q} onChange={(e) => setQ(e.target.value)} />
       </header>
       <nav className="pv-gtabs" role="tablist">
         {tabs.map(([id, text]) => {

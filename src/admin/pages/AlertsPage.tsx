@@ -1,3 +1,5 @@
+import { ListTools } from '../../components/ListTools';
+import { PageActions } from '../../components/PageHead';
 import { useCallback, useState } from 'react';
 import { adminApi } from '../../api/admin';
 import { opsNoticesApi, type OpsNoticeSettings, type OpsNotices } from '../../api/opsNotices';
@@ -9,7 +11,7 @@ import { useLoad, type Loaded } from '../../components/useLoad';
 import { useFeatures } from '../../features';
 import { useI18n } from '../../i18n';
 import type { MessageKey } from '../../i18n/messages';
-import { ClusterFrame, useCluster } from './ClusterPages';
+import { useCluster } from './ClusterPages';
 
 // 운영 > 경보: the engine's own alerting (PegaProx) - firing alerts with acknowledgement,
 // alert rules, mutes and the notification channels - through /api/vlab/admin/clusters/<id>/alerts
@@ -54,30 +56,44 @@ function sevLabel(t: (k: MessageKey) => string, s: string) {
 }
 
 export function AlertsPage() {
-  const { current } = useCluster();
-  const cid = current?.id;
+  const { clusters, list, current: c, pick } = useCluster();
+  const cid = c?.id;
   const data = useLoad(useCallback(() => (cid ? adminApi.alerts(cid) : new Promise<ClusterAlerts>(() => {})), [cid]), [cid]);
   const channels = useLoad(adminApi.alertChannels);
   const nodes = useLoad(useCallback(() => (cid ? adminApi.nodes(cid) : Promise.resolve([])), [cid]), [cid]);
   const { t } = useI18n();
   return (
-    <ClusterFrame reload={() => { data.reload(); channels.reload(); }}>
-      {(c) => (
-        <LoadState value={data} retry={data.reload}>
-          {(d) => (
+    <LoadState value={clusters} retry={clusters.reload}>
+      {() => !c ? <div className="empty"><p>{t('cl.none')}</p></div> : (
+        <>
+          {!c.connected && <div className="alert small">{t('cl.disconnected')}</div>}
+          <section className="panel bk-section" id="firing">
+            <div className="panel-head">
+              <h2 className="section-title">{t('al.firing')}</h2>
+              {list.length > 1 ? (
+                <select aria-label={t('cl.pick')} value={c.id} onChange={(e) => pick(e.target.value)}>
+                  {list.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              ) : <span className="strong">{c.name}</span>}
+              <ListTools count={data.state === 'ok' ? data.data.active.length : undefined}
+                reload={() => { data.reload(); channels.reload(); }} />
+            </div>
+            <LoadState value={data} retry={data.reload}>
+              {(d) => <Firing clusterId={c.id} list={d.active} rules={d.rules} reload={data.reload} />}
+            </LoadState>
+          </section>
+          {data.state === 'ok' && (
             <>
-              <Firing clusterId={c.id} list={d.active} rules={d.rules} reload={data.reload} />
-              <Rules clusterId={c.id} rules={d.rules} channels={channels.state === 'ok' ? channels.data : []}
+              <Rules clusterId={c.id} rules={data.data.rules} channels={channels.state === 'ok' ? channels.data : []}
                 nodes={nodes.state === 'ok' ? nodes.data : []} reload={data.reload} />
-              <Mutes clusterId={c.id} mutes={d.mutes} rules={d.rules} reload={data.reload} />
+              <Mutes clusterId={c.id} mutes={data.data.mutes} rules={data.data.rules} reload={data.reload} />
               <Channels channels={channels} />
               <OpsNoticesPanel channels={channels.state === 'ok' ? channels.data : []} />
-              <p className="muted small">{t('al.note')}</p>
             </>
           )}
-        </LoadState>
+        </>
       )}
-    </ClusterFrame>
+    </LoadState>
   );
 }
 
@@ -94,10 +110,8 @@ function Firing({ clusterId, list, rules, reload }: { clusterId: string; list: A
     finally { setBusy(false); reload(); }
   }
   return (
-    <section className="panel bk-section" id="firing">
-      <div className="panel-head">
-        <h2 className="section-title">{t('al.firing')}{list.length > 0 && <span className="pnl-count al-count">{list.length}</span>}</h2>
-      </div>
+    <>
+      {list.length > 0 && <p className="muted small">{t('al.note')}</p>}
       {notice && <div className={`alert small ${notice.kind === 'error' ? 'error' : 'info'}`} role="status">{notice.text}</div>}
       {list.length === 0 ? <div className="all-clear"><span className="hdot ok" aria-hidden="true" />{t('al.noFiring')}</div> : (
         <div className="table-scroll">
@@ -131,7 +145,7 @@ function Firing({ clusterId, list, rules, reload }: { clusterId: string; list: A
       )}
       {muting && <MuteDialog clusterId={clusterId} alert={muting} rules={rules} onClose={() => setMuting(null)}
         onDone={() => { setMuting(null); reload(); }} />}
-    </section>
+    </>
   );
 }
 
@@ -163,9 +177,9 @@ function Rules({ clusterId, rules, channels, nodes, reload }: {
     <section className="panel bk-section">
       <div className="panel-head">
         <h2 className="section-title">{t('al.rules')}</h2>
-        <div className="panel-actions">
+        <PageActions>
           <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{t('al.newRule')}</button>
-        </div>
+        </PageActions>
       </div>
       {notice && <div className={`alert small ${notice.kind === 'error' ? 'error' : 'info'}`} role="status">{notice.text}</div>}
       {rules.length === 0 ? <p className="muted small">{t('al.noRules')}</p> : (

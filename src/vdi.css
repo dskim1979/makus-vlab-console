@@ -1,7 +1,6 @@
 /* VDI console layer (12-30, menu A / colour 1): a Horizon-style frame - navy top bar, white
    menu with small group headings (모니터 · 인벤토리 · 연구 자원 · 구성), the open entry filled
-   with the accent; flat white cards on a gray page. Tokens are in styles.css; this file only
-   shapes the frame and is imported last. */
+   with the accent; flat white cards on a gray page. Tokens are in styles.css; this file is imported last. */
 
 /* top bar: one solid navy band, no glow */
 .app-console .topbar { box-shadow: none; border-bottom: 1px solid rgba(0, 0, 0, .28); }
@@ -28,3 +27,135 @@
 .card, .panel, .vt-wrap { box-shadow: none; }
 .btn.primary, .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover, .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+/* Operations and inventory. Keep print sizing independent of console density. */
+@media screen {
+  :root[data-theme="light"] .ops-page { --warn: #A34808; }
+  .ops-page :is(.panel, .vd-card, .vd-head, .vm-wizard, .list-card, .filter-card, .empty, .report) {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: none;
+  }
+  .ops-page :is(.section-title, .vd-card > header h3, .rep-sec h2) { font-size: 16px; font-weight: 650; }
+  .ops-page .panel-head { flex-wrap: wrap; }
+  .ops-page .panel-actions { margin-left: auto; }
+  .ops-page > .panel + .panel { margin-top: 1rem; }
+  .ops-page .pv-gtabs button.on { background: var(--surface); border-color: var(--accent); }
+  .ops-page .pv-gtabs { flex-wrap: wrap; }
+  .ops-page .list-card { padding: 0; }
+  .ops-page .list-card > :is(.alert, p) { margin: 0 16px 12px; }
+  .ops-page :is(.list-bar, .filter-card, .list-card > .vt-bar) {
+    margin: 0;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+  }
+  .ops-page .filter-card { margin-bottom: 1rem; }
+  .ops-page .filter-card .segmented { margin: 0; }
+  .ops-page .pv-desks .list-bar { padding: 0 0 12px; }
+  .ops-page .vt-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ops-page .vt-row > :is(input, select) { max-width: 100%; min-width: 0; }
+  .ops-page .vt-row select { min-width: 8rem; }
+  .ops-page .vt-row .vt-search { width: min(100%, 17rem); }
+  .ops-page .vt-row input[type=checkbox] { height: 16px; }
+  .ops-page .vt-row .howto { margin: 0; }
+  .ops-page .vt-row .howto[open] { flex-basis: 100%; order: 9; }
+  .ops-page .list-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ops-page .list-tools .vt-icon-btn { width: var(--ctl-h); }
+  .ops-page .list-card > :is(.vt-pager, .pager, .summary) { margin: 0; padding: 10px 16px; flex-wrap: wrap; }
+  .ops-page .list-card > .summary { padding-top: 0; }
+  .ops-page .list-card > .table-scroll { margin: 0; border-radius: 0 0 var(--radius) var(--radius); }
+  .ops-page .list-card > .table-scroll > .table { border-width: 1px 0 0; border-radius: 0; }
+  .ops-page .list-card > :is(.vt-pager, .pager) { border-top: 1px solid var(--border); }
+  .ops-page .empty { padding: 32px 16px; text-align: center; }
+  .ops-page :is(.list-card, .panel) > .empty { margin: 0; border-width: 1px 0 0; border-radius: 0; }
+  .ops-page .empty::before { display: none; }
+  .ops-page .empty p { margin: 0; }
+
+  .ops-page .table :is(th, td) { height: 40px; padding: 5px 12px; font-size: 14px; }
+  .ops-page .table th { background: var(--surface-3); font-size: 13px; font-weight: 650; color: var(--text-2); }
+  .ops-page .table tr:hover > td { background: var(--row-hover); }
+  .ops-page .table .num, .ops-page .vt-usage-main { text-align: right; font-variant-numeric: tabular-nums; }
+  .ops-page .table .row-off td { opacity: 1; color: var(--muted); }
+  .ops-page .vt-use { min-width: 10.5rem; }
+  .ops-page .vt-usage { grid-template-columns: minmax(4rem, max-content) minmax(2rem, 1fr) 3rem; }
+  .ops-page .btn { background: var(--surface); border: 1px solid var(--border-strong); box-shadow: none; }
+  .ops-page .btn:hover:not(:disabled) { background: var(--surface-3); }
+  .ops-page .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .ops-page .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .ops-page :is(.btn, .btn-ghost).danger { color: var(--danger); }
+  .ops-page .btn-ghost.danger:hover:not(:disabled) { background: var(--surface-3); }
+  .ops-page :is(button, input, select):disabled, .ops-page .vt-sort { opacity: 1; }
+  .ops-page button:disabled, .ops-page .btn.primary:disabled { border-color: var(--border); color: var(--subtle); background: var(--surface-3); cursor: not-allowed; }
+  .ops-page input::placeholder { color: var(--subtle); opacity: 1; }
+  .ops-page .stepper li.done .stepper-n { background: var(--surface); box-shadow: inset 0 0 0 1px currentColor; }
+  .ops-page .dialog .vt-assign { width: 100%; }
+
+  .ops-page :is(.badge[class*="state-"], .sev-chip, .chip[class*="chip-"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    height: auto;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .ops-page :is(.badge[class*="state-"], .sev-chip, .chip[class*="chip-"])::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .ops-page :is(.state-ready, .chip-on, .all-clear) { color: var(--ok); }
+  .ops-page .state-in_use { color: var(--info); }
+  .ops-page .state-provisioning { color: var(--warn); }
+  .ops-page :is(.state-missing, .state-error) { color: var(--danger); }
+  .ops-page :is(.state-stopped, .st-neutral, .vt-st-stopped, .vt-st-unknown, .chip-neutral) { color: var(--muted); }
+  .ops-page :is(.st-badge, .vt-st) { font-size: 13px; }
+
+  .ops-page :is(.kpis, .usage-stats, .rep-kpis) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: none;
+  }
+  .ops-page :is(.kpi, .usage-stats .stat, .rep-kpi) {
+    background: var(--surface);
+    box-shadow: none;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+  .ops-page .kpi:hover { background: var(--row-hover); }
+  .ops-page :is(.kpi-label, .stat-label, .rep-kpi-l) { font-size: 13px; font-weight: 600; }
+  .ops-page :is(.kpi-value, .stat-value, .rep-kpi-v, .vd-strip .vd-num) { font-size: 22px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  .ops-page .report-wrap .filter-card { max-width: 72rem; margin-inline: auto; }
+  .ops-page .breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ops-page .bar-row { min-height: 28px; }
+}
+@media screen and (max-width: 960px) {
+  .ops-page .breakdown { grid-template-columns: minmax(0, 1fr); }
+  .ops-page .vt-row > .vt-search { flex: 1 0 100%; }
+  .ops-page .vt-row > select { width: auto; flex: 1; }
+  .ops-page .panel .table-scroll { margin-inline: 0; }
+}

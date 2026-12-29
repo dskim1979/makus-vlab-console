@@ -1,3 +1,4 @@
+import { ListTools } from '../../components/ListTools';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { adminApi } from '../../api/admin';
@@ -98,10 +99,12 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [managing, setManaging] = useState<{ desk: ManagedDesktop; tab: VmManageTab } | null>(null);
+  const [assignKey, setAssignKey] = useState<string | null>(null);
   const [dialog, setDialog] = useState<null | 'assign' | 'pool'>(null);
   const adminConsole = useAdminConsole(useCallback((text: string) => setNotice({ kind: 'error', text }), []));
 
   const all = useMemo(() => (inv.state === 'ok' ? toRows(inv.data) : []), [inv]);
+  const assigning = all.find((r) => r.key === assignKey && r.desk && r.phase !== 'missing');
   const pools = inv.state === 'ok' ? [...inv.data.pools].sort((a, b) => a.name.localeCompare(b.name)) : [];
   const nodes = useMemo(() => [...new Set(all.map((r) => r.node).filter(Boolean))].sort(), [all]);
   const holders = useMemo(() => [...new Set(all.map((r) => r.user).filter((u): u is string => !!u))].sort(), [all]);
@@ -207,7 +210,7 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
   );
 
   return (
-    <>
+    <section className="list-card">
       <PageActions>
         <button type="button" className="btn primary" onClick={() => navigate('/admin/images/templates/create')}><Icon name="plus" size={16} />{L('VM 만들기', 'Create VM')}</button>
       </PageActions>
@@ -229,17 +232,17 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
             {holders.map((u) => <option key={u} value={u}>{u}</option>)}
             <option value="-">{L('배정 안 됨', 'Unassigned')}</option>
           </select>
-          <button type="button" className="btn vt-icon-btn" onClick={reload} title={L('새로 고침', 'Refresh')} aria-label={L('새로 고침', 'Refresh')}><Icon name="refresh" size={16} /></button>
           <HowTo>
             <ul>
               <li>{L('풀에 없는 클러스터 VM도 함께 보입니다. 일괄 작업 › 풀에 추가로 데스크톱으로 만듭니다.',
                 'Cluster VMs no pool holds are listed too. Bulk actions › Add to pool makes them desktops.')}</li>
               <li>{L('전원 · 배정 · 상세는 풀에 든 VM만 됩니다.', 'Power, assignment and details work for VMs in a pool.')}</li>
               <li>{L('VMID는 앞자리로, 이름은 일부로 찾습니다. 입력하는 대로 걸러집니다.', 'VMID matches from the start, name anywhere. Filters as you type.')}</li>
-              <li>{L('접속 › 콘솔은 관리자 지원용 브라우저 화면이며 감사 기록에 남습니다. RDP · SPICE는 사용자 포털에서 씁니다.',
-                'Connect › Console opens the screen in the browser for support; it is audited. RDP and SPICE are in the user portal.')}</li>
+              <li>{L('콘솔은 관리자 지원용 브라우저 화면이며 감사 기록에 남습니다. RDP · SPICE는 사용자 포털에서 씁니다.',
+                'Console opens the screen in the browser for support; it is audited. RDP and SPICE are in the user portal.')}</li>
             </ul>
           </HowTo>
+          <ListTools count={rows.length} total={all.length} reload={reload} />
         </div>
         {chosen.length > 0 && <div className="vt-row vt-selbar" role="region" aria-label={L('선택한 VM', 'Selected VMs')}>
           <span className="vt-count on">{L(`${chosen.length}대 선택`, `${chosen.length} selected`)}</span>
@@ -285,8 +288,6 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
                     <th>{L('노드', 'Node')}</th>
                     <th>{L('데스크톱 풀', 'Pool')}</th>
                     <th>{L('배정 사용자', 'User')}</th>
-                    <th className="vt-center">{L('전원', 'Power')}</th>
-                    <th>{L('접속', 'Connect')}</th>
                     <th className="vt-actions-h">{L('작업', 'Actions')}</th>
                   </tr>
                 </thead>
@@ -311,36 +312,17 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
                         <td className="nowrap">{r.desk ? (r.poolId ? <Link to={`/admin/pools/list/${r.poolId}`}>{r.pool}</Link> : r.pool)
                           : <span className="muted">{L('없음', 'None')}</span>}</td>
                         <td className="nowrap">{r.user ?? <span className="muted">-</span>}</td>
-                        <td className="vt-center">
-                          <button type="button" className={`vt-power${on ? ' on' : ''}`} disabled={busy || !live || !(on || r.phase === 'stopped')}
-                            aria-label={on ? L(`${r.name} 종료`, `Shut down ${r.name}`) : L(`${r.name} 시작`, `Start ${r.name}`)}
-                            title={!r.desk ? L('풀에 넣으면 여기서 켜고 끕니다', 'Put it in a pool to switch it here')
-                              : on ? L('켜짐 · 눌러서 종료', 'On · click to shut down') : r.phase === 'stopped' ? L('꺼짐 · 눌러서 시작', 'Off · click to start') : phaseLabel[r.phase]}
-                            onClick={() => power([r], on ? 'shutdown' : 'start')}><Icon name="power" size={17} /></button>
-                        </td>
-                        <td>
-                          <Drop disabled={!r.desk} className="vt-pill" label={<>{L('콘솔', 'Console')}<Caret /></>}>
-                            {(close) => (
-                              <>
-                                <button type="button" role="menuitem" disabled={!on}
-                                  onClick={() => { close(); adminConsole.start({ id: r.desk!.id, name: r.name }); }}>
-                                  <Icon name="vm" size={16} />{L('브라우저 콘솔', 'Browser console')}</button>
-                                {!on && <p className="vt-menu-note">{L('켜져 있을 때 열립니다.', 'Opens while it runs.')}</p>}
-                              </>
-                            )}
-                          </Drop>
-                        </td>
                         <td className="vt-actions">
-                          <Drop disabled={busy || !r.desk || r.phase === 'missing'} className="vt-link" label={<>{L('배정', 'Assign')}<Caret /></>}>
-                            {(close) => <AssignPop row={r} users={users.state === 'ok' ? users.data : null} onDone={(u) => {
-                              close();
-                              void each([r], u ? L(`${u}에게 배정`, `assigned to ${u}`) : L('배정 해제', 'unassigned'), (x) => adminApi.assign(x.desk!.id, u), true, true);
-                            }} />}
-                          </Drop>
-                          <button type="button" className="vt-link" disabled={!r.desk || r.phase === 'missing'} onClick={() => onOpen(r.desk!.id)}>{L('상세', 'Details')}</button>
-                          <Drop disabled={busy} className="vt-more" label={<>{L('더보기', 'More')}<Caret /></>}>
+                          <button type="button" className="vt-link" disabled={!r.desk || !on}
+                            title={on ? L('브라우저 콘솔', 'Browser console') : L('켜져 있을 때 열립니다.', 'Opens while it runs.')}
+                            onClick={() => adminConsole.start({ id: r.desk!.id, name: r.name })}>{L('콘솔', 'Console')}</button>
+                          <Drop disabled={busy} className="vt-more" ariaLabel={L(`${r.name} 더보기`, `More for ${r.name}`)} label="•••">
                             {(close) => r.desk ? (
                               <>
+                                <button type="button" role="menuitem" disabled={r.phase === 'missing'} onClick={() => { close(); onOpen(r.desk!.id); }}>{L('상세', 'Details')}</button>
+                                <button type="button" role="menuitem" disabled={r.phase === 'missing'} onClick={() => { close(); setAssignKey(r.key); }}>{L('사용자 배정', 'Assign user')}</button>
+                                <button type="button" role="menuitem" disabled={!live || !(on || r.phase === 'stopped')}
+                                  onClick={() => { close(); power([r], on ? 'shutdown' : 'start'); }}>{on ? powerLabel.shutdown : powerLabel.start}</button>
                                 <button type="button" role="menuitem" disabled={!live} onClick={() => { close(); manage(r, 'snapshots'); }}>{L('스냅샷', 'Snapshots')}</button>
                                 <button type="button" role="menuitem" disabled={!live} onClick={() => { close(); manage(r, 'move'); }}>{L('노드 이동', 'Move to node')}</button>
                                 <button type="button" role="menuitem" disabled={!live || !on} onClick={() => { close(); power([r], 'reboot'); }}>{powerLabel.reboot}</button>
@@ -363,7 +345,6 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
               </table>
             </div>
             <div className="vt-pager">
-              <span className="muted small">{L(`총 ${rows.length}대`, `${rows.length} total`)}{rows.length !== all.length ? L(` (전체 ${all.length}대)`, ` (of ${all.length})`) : ''}</span>
               <select className="vt-size" value={size} onChange={(e) => setSize(Number(e.target.value))} aria-label={L('페이지당', 'Per page')}>
                 {PAGE_SIZES.map((n) => <option key={n} value={n}>{L(`${n}개씩`, `${n} / page`)}</option>)}
               </select>
@@ -373,6 +354,13 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
         )}
       </LoadState>
 
+      {assigning && <Modal title={L('사용자 배정', 'Assign user')} onClose={() => setAssignKey(null)}
+        actions={<button type="button" className="btn" onClick={() => setAssignKey(null)}>{L('취소', 'Cancel')}</button>}>
+        <AssignPop row={assigning} users={users.state === 'ok' ? users.data : null} onDone={(u) => {
+          setAssignKey(null);
+          void each([assigning], u ? L(`${u}에게 배정`, `assigned to ${u}`) : L('배정 해제', 'unassigned'), (x) => adminApi.assign(x.desk!.id, u), true, true);
+        }} />
+      </Modal>}
       {dialog === 'assign' && <BulkAssignDialog rows={chosenDesks} users={users.state === 'ok' ? users.data : []} holders={holders}
         onClose={() => setDialog(null)}
         onSave={(plan) => { setDialog(null); void each(plan.map((p) => p.row), L('사용자 배정', 'users assigned'),
@@ -384,7 +372,7 @@ function VmList({ onOpen }: { onOpen: (id: string) => void }) {
       {managing && <VmManageDialog desk={managing.desk} tab={managing.tab} onClose={() => setManaging(null)} onChanged={inv.reload}
         onGone={(text) => { setNotice({ kind: 'info', text }); inv.reload(); }} onConsole={adminConsole.start} />}
       {adminConsole.view}
-    </>
+    </section>
   );
 }
 

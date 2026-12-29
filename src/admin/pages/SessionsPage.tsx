@@ -1,8 +1,9 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { HowTo } from '../../components/HowTo';
+import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { adminApi } from '../../api/admin';
 import type { EndedSession, SessionRow } from '../../api/types';
-import { Icon } from '../../components/Icon';
+import { ListTools, useLiveSearch } from '../../components/ListTools';
 import { LoadState } from '../../components/LoadState';
 import { useLoad } from '../../components/useLoad';
 import { duration as fmtDuration } from '../../format';
@@ -28,10 +29,7 @@ export function SessionsPage() {
     return fmtDuration(m, lang);
   };
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    setFilter((f) => ({ ...f, username: user.trim() }));
-  }
+  const search = useLiveSearch((username: string) => setFilter((f) => ({ ...f, username: username.trim() })));
 
   // what ending did, in words: VNC is hung up, SPICE and RDP only lose their record
   function told(done: string, ended: EndedSession[]) {
@@ -72,27 +70,28 @@ export function SessionsPage() {
     ? sessions.data.filter((s) => !s.ended_at && s.username === filter.username).length : 0;
 
   return (
-    <>
-      <form className="toolbar" onSubmit={submit}>
+    <section className="list-card">
+      <div className="vt-row list-bar">
+        <input className="vt-search" type="search" aria-label={t('sessions.userFilter')} placeholder={t('sessions.userFilter')}
+          value={user} onChange={(e) => { setUser(e.target.value); search(e.target.value); }} />
         <select value={filter.pool_id} onChange={(e) => setFilter((f) => ({ ...f, pool_id: e.target.value }))} aria-label={t('desk.pool')}>
           <option value="">{t('desk.pool')}: {t('common.all')}</option>
           {pools.state === 'ok' && pools.data.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <input type="search" placeholder={t('sessions.userFilter')} value={user} onChange={(e) => setUser(e.target.value)} />
-        <button type="submit" className="btn">{t('common.search')}</button>
-        <button type="button" className="btn" onClick={sessions.reload}><Icon name="refresh" size={16} />{t('common.refresh')}</button>
-        {filter.username && openOfFiltered > 0 && (
+        {user.trim() === filter.username && filter.username && openOfFiltered > 0 && (
           <button type="button" className="btn danger" disabled={busy !== null} onClick={() => endUser(filter.username)}>
             {t('sessions.endUser').replace('{user}', filter.username)}
           </button>
         )}
-      </form>
-      <p className="muted small">{t('sessions.note')} {t('sessions.endLimit')}</p>
+        <HowTo><p>{t('sessions.note')}</p><p>{t('sessions.endLimit')}</p></HowTo>
+        <ListTools count={sessions.state === 'ok' ? sessions.data.length : undefined}
+          reload={() => user.trim() === filter.username ? sessions.reload() : search(user, true)} />
+      </div>
       {notice && <div className={`alert ${notice.kind === 'error' ? 'error' : 'info'}`} role="status">{notice.text}</div>}
 
       <LoadState value={sessions} retry={sessions.reload}>
         {(list) => list.length === 0 ? <div className="empty"><p>{t('sessions.empty')}</p></div> : (
-          <table className="table">
+          <div className="table-scroll"><table className="table">
             <thead>
               <tr>
                 <th>{t('sessions.started')}</th><th>{t('sessions.ended')}</th><th>{t('desk.user')}</th>
@@ -124,9 +123,9 @@ export function SessionsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </LoadState>
-    </>
+    </section>
   );
 }

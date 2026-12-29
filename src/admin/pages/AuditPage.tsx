@@ -1,8 +1,8 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { adminApi } from '../../api/admin';
 import type { AuditQuery } from '../../api/types';
-import { Icon } from '../../components/Icon';
+import { ListTools, useLiveSearch } from '../../components/ListTools';
 import { LoadState } from '../../components/LoadState';
 import { useLoad } from '../../components/useLoad';
 import { useI18n } from '../../i18n';
@@ -22,29 +22,30 @@ export function AuditPage() {
   const fmt = (iso: string) => new Date(iso).toLocaleString(lang === 'ko' ? 'ko-KR' : 'en-US',
     { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    setQuery({ ...draft, offset: 0, limit: PAGE });
+  const search = useLiveSearch((next: AuditQuery) => setQuery({ ...next, offset: 0, limit: PAGE }));
+  const pending = draft.q !== query.q || draft.user !== query.user || draft.date_from !== query.date_from
+    || draft.date_to !== query.date_to || draft.vlab_only !== query.vlab_only;
+  function update(next: AuditQuery, immediate = false) {
+    setDraft(next);
+    search(next, immediate);
   }
 
   return (
-    <>
-      <form className="toolbar" onSubmit={submit}>
-        <input type="search" placeholder={t('common.search')} value={draft.q ?? ''} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
-        <input placeholder={t('audit.user')} value={draft.user ?? ''} onChange={(e) => setDraft({ ...draft, user: e.target.value })} />
+    <section className="list-card">
+      <div className="vt-row list-bar">
+        <input className="vt-search" aria-label={t('common.search')} type="search" placeholder={t('common.search')} value={draft.q ?? ''} onChange={(e) => update({ ...draft, q: e.target.value })} />
+        <input aria-label={t('audit.user')} placeholder={t('audit.user')} value={draft.user ?? ''} onChange={(e) => update({ ...draft, user: e.target.value })} />
         <label className="check-inline"><span>{t('audit.from')}</span>
-          <input type="date" value={draft.date_from ?? ''} onChange={(e) => setDraft({ ...draft, date_from: e.target.value })} /></label>
+          <input type="date" value={draft.date_from ?? ''} onChange={(e) => update({ ...draft, date_from: e.target.value })} /></label>
         <label className="check-inline"><span>{t('audit.to')}</span>
-          <input type="date" value={draft.date_to ?? ''} onChange={(e) => setDraft({ ...draft, date_to: e.target.value })} /></label>
+          <input type="date" value={draft.date_to ?? ''} onChange={(e) => update({ ...draft, date_to: e.target.value })} /></label>
         <label className="check-inline">
           <input type="checkbox" checked={!!draft.vlab_only}
-            onChange={(e) => { const next = { ...draft, vlab_only: e.target.checked }; setDraft(next); setQuery({ ...next, offset: 0, limit: PAGE }); }} />
+            onChange={(e) => update({ ...draft, vlab_only: e.target.checked }, true)} />
           <span>{t('audit.vlabOnly')}</span>
         </label>
-        <button type="submit" className="btn">{t('common.search')}</button>
-        <button type="button" className="btn" onClick={log.reload}><Icon name="refresh" size={16} />{t('common.refresh')}</button>
-      </form>
-      <p className="muted small">{t('audit.note')}</p>
+        <ListTools count={log.state === 'ok' ? log.data.total : undefined} reload={() => pending ? search(draft, true) : log.reload()} />
+      </div>
 
       <LoadState value={log} retry={log.reload}>
         {(page) => page.entries.length === 0 ? <div className="empty"><p>{t('audit.empty')}</p></div> : (
@@ -70,14 +71,14 @@ export function AuditPage() {
                 {t('audit.range').replace('{a}', String(page.offset + 1)).replace('{b}', String(page.offset + page.entries.length))
                   .replace('{n}', String(page.total))}
               </span>
-              <button type="button" className="btn" disabled={page.offset === 0}
+              <button type="button" className="btn" disabled={pending || page.offset === 0}
                 onClick={() => setQuery({ ...query, offset: Math.max(0, page.offset - PAGE) })}>{t('audit.prev')}</button>
-              <button type="button" className="btn" disabled={!page.has_more}
+              <button type="button" className="btn" disabled={pending || !page.has_more}
                 onClick={() => setQuery({ ...query, offset: page.offset + PAGE })}>{t('audit.next')}</button>
             </div>
           </>
         )}
       </LoadState>
-    </>
+    </section>
   );
 }

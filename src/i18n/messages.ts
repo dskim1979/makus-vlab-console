@@ -843,7 +843,7 @@ export const messages = {
   'al.deleteChannel': { ko: "채널 '{name}'을(를) 삭제할까요?", en: "Delete the channel '{name}'?" },
   'al.secretKept': { ko: '비워 두면 저장된 값을 유지합니다.', en: 'Leave empty to keep the stored value.' },
   'al.channelsAdmin': { ko: '알림 채널은 플랫폼 설정 권한(admin.settings)이 있어야 볼 수 있습니다.', en: 'Notification channels need the platform settings permission (admin.settings).' },
-  'al.note': { ko: '경보 규칙·확인·음소거·채널은 엔진(PegaProx)의 경보 기능 그대로입니다. 확인하면 해당 경보의 에스컬레이션이 멈춥니다.', en: "Rules, acknowledgement, mutes and channels are the engine's own (PegaProx) alerting. Acknowledging stops the alert's escalation." },
+  'al.note': { ko: '경보를 확인하면 추가 알림이 중단됩니다.', en: 'Acknowledging an alert stops escalation.' },
   'rs.title': { ko: '자원 제안', en: 'Right-sizing' },
   'rs.basis': { ko: '최근 {d}일 사용량 기준', en: 'based on the last {d} days' },
   'rs.grow': { ko: '증설 필요', en: 'Needs more' },

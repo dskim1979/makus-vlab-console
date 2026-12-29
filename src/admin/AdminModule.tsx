@@ -145,7 +145,7 @@ export function AdminModule() {
 
   return (
     <PageHeadProvider slots={head.slots}>
-    <main className="page">
+    <main className={['sessions', 'events', 'reports', 'pools', 'machines'].includes(mod.id) ? 'page ops-page' : 'page'}>
       <header className="page-head">
         <div className="ph-main">
           <nav className="crumbs" aria-label="breadcrumb">

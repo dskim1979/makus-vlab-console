@@ -1,3 +1,5 @@
+import { ListTools } from '../../components/ListTools';
+import { PageActions } from '../../components/PageHead';
 import { useCallback, useState } from 'react';
 import { adminApi } from '../../api/admin';
 import type { Infra, RightSizing, Summary, UsageReport } from '../../api/types';
@@ -33,7 +35,7 @@ export function ReportPage() {
 
   return (
     <div className="report-wrap">
-      <div className="toolbar no-print">
+      <div className="vt-row filter-card no-print">
         {list.length > 1 && (
           <select aria-label={t('cl.pick')} value={cid} onChange={(e) => pick(e.target.value)}>
             {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -44,9 +46,10 @@ export function ReportPage() {
             <button key={d} type="button" className={days === d ? 'on' : ''} aria-pressed={days === d} onClick={() => setDays(d)}>{t(d === 7 ? 'inf.r7d' : 'inf.r30d')}</button>
           ))}
         </div>
-        <button type="button" className="btn primary" disabled={data.state !== 'ok'} onClick={() => window.print()}>
-          <Icon name="download" size={16} />{t('rep.pdf')}</button>
+        <PageActions><button type="button" className="btn primary" disabled={data.state !== 'ok'} onClick={() => window.print()}>
+          <Icon name="download" size={16} />{t('rep.pdf')}</button></PageActions>
         <span className="muted small">{t('rep.pdfHint')}</span>
+        {cid && <ListTools reload={data.reload} />}
       </div>
       <LoadState value={data} retry={data.reload}>
         {(b) => <Report b={b} days={days} cluster={current?.name ?? ''} />}

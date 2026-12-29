@@ -121,9 +121,6 @@ export function DeployWizardPage() {
     <>
       <PageTitle title={L('데스크톱 배포', 'Deploy desktops')} back={{ to: '/admin/pools/list', label: L('풀 목록', 'Pools') }} />
       {!run && <PageActions><Link className="btn" to="/admin/pools/list">{L('취소', 'Cancel')}</Link></PageActions>}
-      <p className="muted small page-intro">{L('풀을 만들고, 템플릿에서 VM을 복제하고, 쓸 사람을 지정합니다. 세부 정책은 만든 뒤 풀 페이지에서 바꿉니다.',
-        'Make a pool, clone VMs from a template into it and grant it. Change the policy on the pool page afterwards.')}</p>
-
       <LoadState value={clusters} retry={clusters.reload}>
         {() => run ? (
           <section className="vm-wizard dw-run">
