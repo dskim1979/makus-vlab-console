@@ -1,7 +1,8 @@
+import { ListTools } from '../../components/ListTools';
+import { PageActions } from '../../components/PageHead';
 import { useCallback, useState } from 'react';
 import { adminApi } from '../../api/admin';
 import type { UsageDay, UsageReport } from '../../api/types';
-import { Icon } from '../../components/Icon';
 import { LoadState } from '../../components/LoadState';
 import { useLoad } from '../../components/useLoad';
 import { useI18n } from '../../i18n';
@@ -23,7 +24,7 @@ export function UsagePage() {
 
   return (
     <>
-      <div className="toolbar">
+      <div className="vt-row filter-card">
         <div className="segmented" role="group" aria-label={t('usage.days').replace('{n}', '')}>
           {PERIODS.map((n) => (
             <button key={n} type="button" className={n === days ? 'on' : ''} aria-pressed={n === days} onClick={() => setDays(n)}>
@@ -35,16 +36,16 @@ export function UsagePage() {
           <option value="">{t('usage.pool')}: {t('common.all')}</option>
           {pools.state === 'ok' && pools.data.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <button type="button" className="btn" onClick={report.reload}><Icon name="refresh" size={16} />{t('common.refresh')}</button>
-        {report.state === 'ok' && (
-          <button type="button" className="btn" onClick={() => downloadCsv(report.data)}>{t('usage.csv')}</button>
-        )}
+        <ListTools reload={report.reload} />
       </div>
+      {report.state === 'ok' && (
+        <PageActions><button type="button" className="btn primary" onClick={() => downloadCsv(report.data)}>{t('usage.csv')}</button></PageActions>
+      )}
 
       <LoadState value={report} retry={report.reload}>
         {(r) => (
           <>
-            <div className="stats">
+            <div className="stats usage-stats">
               <Stat label={t('usage.sessions')} value={r.totals.sessions.toLocaleString()} sub={fill(t('usage.openNow'), r.totals.open)} />
               <Stat label={t('usage.users')} value={r.totals.users.toLocaleString()} />
               <Stat label={t('usage.hours')} value={fill(t('usage.hoursUnit'), hrs(r.totals.hours))} />

@@ -43,11 +43,11 @@ export function useTheme() {
 }
 
 // Colour theme: the accent and the console's top bar, the viewer's choice in this browser (the
-// user menu). 'default' is the site's own colour (teal, or the white label's primary colour);
+// user menu). 'default' is the site's own colour (blue on a navy bar, or the white label's primary colour);
 // the others are in src/themes.css as html[data-accent].
 export type ColorTheme = 'default' | 'blue' | 'mint' | 'indigo' | 'violet' | 'rose' | 'orange' | 'green' | 'graphite';
 export const COLOR_THEMES: { id: ColorTheme; ko: string; en: string; swatch: string; bar: string }[] = [
-  { id: 'default', ko: '기본 (청록)', en: 'Default (teal)', swatch: '#0B7373', bar: '#0F182C' },
+  { id: 'default', ko: '기본 (블루)', en: 'Default (blue)', swatch: '#0057B8', bar: '#10243B' },
   { id: 'blue', ko: '블루', en: 'Blue', swatch: '#1F6FEB', bar: '#FFFFFF' },
   { id: 'mint', ko: '민트', en: 'Mint', swatch: '#0A7D70', bar: '#FFFFFF' },
   { id: 'indigo', ko: '인디고', en: 'Indigo', swatch: '#4F46E5', bar: '#4F46E5' },

@@ -204,24 +204,26 @@ export function PortalHome() {
   const counts = { all: all.length, fav: all.filter((d) => favs.includes(d.id)).length, on: all.filter(isOn).length };
 
   return (
-    <main className="ws">
-      <section className="ws-hero">
-        <div className="ws-hero-in">
-          <div className="ws-greet">
-            <p className="ws-date">{today}</p>
-            <h1>{greet}, {name}{lang === 'ko' ? '님' : ''}</h1>
-            <p className="ws-sub">{t('portal.welcomeSub')}</p>
-          </div>
+    <main className="page ws">
+      <header className="ws-greet">
+        <h1>{greet}, {name}{lang === 'ko' ? '님' : ''}</h1>
+        <span className="muted small">{today}</span>
+        <div className="ws-tools">
+          <button type="button" className={`btn-ghost${help ? ' on' : ''}`} aria-expanded={help} onClick={() => setHelp((h) => !h)}>
+            <Icon name="book" size={16} />{t('quick.help')}
+          </button>
+          <PortalInstallButtons fallbackHref={myClient?.download?.url || client?.download_url || BRAND.clientDownload} version={myClient?.latest_version || client?.latest_version || undefined}
+            label={t('quick.client')} title={t('quick.clientDesc')} />
+        </div>
+      </header>
+      <ClientUpdateBar c={myClient} />
+      <section className="ws-desktops">
+        <h2 className="section-title">{pick({ ko: '내 데스크톱', en: 'My desktops' })}</h2>
+        <div className="ws-bar">
           <label className="ws-search">
             <Icon name="search" size={18} />
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('portal.search')} aria-label={t('portal.search')} />
           </label>
-        </div>
-      </section>
-
-      <div className="ws-body">
-        <ClientUpdateBar c={myClient} />
-        <div className="ws-bar">
           <div className="ws-tabs" role="tablist">
             {(['all', 'fav', 'on'] as const).map((k) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
@@ -230,12 +232,7 @@ export function PortalHome() {
             ))}
           </div>
           <div className="ws-tools">
-            <button type="button" className={`btn-ghost${help ? ' on' : ''}`} aria-expanded={help} onClick={() => setHelp((h) => !h)}>
-              <Icon name="book" size={16} />{t('quick.help')}
-            </button>
-            <PortalInstallButtons fallbackHref={myClient?.download?.url || client?.download_url || BRAND.clientDownload} version={myClient?.latest_version || client?.latest_version || undefined}
-              label={t('quick.client')} title={t('quick.clientDesc')} />
-            <div className="seg" role="group" aria-label={t('portal.viewGrid')}>
+            <div className="seg" role="group" aria-label={pick({ ko: '보기 방식', en: 'View mode' })}>
               <button type="button" className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'}
                 title={t('portal.viewGrid')} aria-label={t('portal.viewGrid')} onClick={() => pickView('grid')}><Icon name="grid" size={16} /></button>
               <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'}
@@ -264,7 +261,6 @@ export function PortalHome() {
               return source.length === 0 ? (
               <div className="empty">
                 <p>{t('portal.empty')}</p>
-                <p className="muted small">{t('portal.emptyHint')}</p>
               </div>
             ) : list.length === 0 ? (
               <div className="empty"><p>{t('portal.noMatch')}</p></div>
@@ -278,7 +274,7 @@ export function PortalHome() {
                 ))}
               </div>
             ) : (
-              <table className="table">
+              <div className="table-scroll"><table className="table">
                 <thead>
                   <tr>
                     <th>{t('desk.name')}</th><th>{t('desk.pool')}</th><th>{t('desk.state')}</th>
@@ -304,7 +300,7 @@ export function PortalHome() {
                               onClick={() => connect(d, 'spice')}>{t('portal.connectSpice')}</button>
                           )}
                           {d.protocols.includes('vnc') && running && (
-                            <button type="button" className="btn connect" disabled={busy === d.id}
+                            <button type="button" className="btn primary" disabled={busy === d.id}
                               onClick={() => connect(d, 'vnc')}><Icon name="vm" size={16} />{t('portal.connect')}</button>
                           )}
                           {error?.id === d.id && <div className="alert error small">{error.text}</div>}
@@ -314,15 +310,15 @@ export function PortalHome() {
                     );
                   })}
                 </tbody>
-              </table>
+              </table></div>
             );
             }}
           </LoadState>
         )}
-        {on('gpuai') && <WebIdePanel />}
-        <MyPools onOpen={(id) => { desktops.reload(); setTimeout(() => document.getElementById(`dtile-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 600); }} />
-        <ExternalDesktops />
-      </div>
+      </section>
+      {on('gpuai') && <WebIdePanel />}
+      <MyPools onOpen={(id) => { desktops.reload(); setTimeout(() => document.getElementById(`dtile-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 600); }} />
+      <ExternalDesktops />
 
       {open && (
         <Suspense fallback={<div className="console-backdrop"><p className="muted">{t('console.connecting')}</p></div>}>

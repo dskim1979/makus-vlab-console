@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { artifactUrl, downloadArtifact } from '../../api/builds';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -285,9 +286,9 @@ export function UsbLibraryPage() {
             <li>{L('VID는 벤더, PID는 제품입니다.', 'VID is the vendor, PID the product.')}</li>
             <li>{L('PID를 비우면 그 벤더 장치 전체입니다.', 'An empty PID means every device of the vendor.')}</li>
           </ul></HowTo>
-          <div className="toolbar">
+          <PageActions>
             <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('장치 추가', 'Add device')}</button>
-          </div>
+          </PageActions>
           <SettingsStatus items={[
             { label: L('장치', 'Devices'), value: String(list.length) },
             { label: L('JTAG 케이블', 'JTAG cables'), value: String(list.filter((d) => d.category === 'jtag').length) },
@@ -360,14 +361,14 @@ export function ExternalDesktopsPage() {
     <LoadState value={exts} retry={exts.reload}>
       {(list) => (
         <>
-          <Intro>{L('실제 PC(측정 장비 PC, 워크스테이션)를 사용자에게 배정합니다.', 'Physical PCs (instrument PCs, workstations) assigned to users.')}</Intro>
+          <Intro>{L('사용자에게 물리 PC를 배정합니다.', 'Assign physical PCs to users.')}</Intro>
           <HowTo><ul>
             <li>{L('사용자는 작업 공간에서 .rdp 파일을 받아 접속합니다.', 'Users get an .rdp file from their workspace.')}</li>
             <li>{L('보안 게이트웨이가 켜져 있으면 그곳을 거칩니다.', 'With the security gateway on, connections go through it.')}</li>
           </ul></HowTo>
-          <div className="toolbar">
+          <PageActions>
             <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('외부 데스크톱 추가', 'Add external desktop')}</button>
-          </div>
+          </PageActions>
           <SettingsStatus items={[
             { label: L('외부 데스크톱', 'External desktops'), value: String(list.length) },
             { label: L('배정됨', 'Assigned'), value: String(list.filter((e) => e.assigned_user).length), tone: 'ok' },
@@ -642,9 +643,9 @@ export function DepartmentsPage() {
           <HowTo><ul>
             <li>{L('사용자는 부서 하나에 속하고, 가입 신청 때 고른 부서로 들어갑니다.', 'A user belongs to one department; sign-ups join the one they picked.')}</li>
           </ul></HowTo>
-          <div className="toolbar">
+          <PageActions>
             <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('부서 추가', 'Add department')}</button>
-          </div>
+          </PageActions>
           <SettingsStatus items={[
             { label: L('부서', 'Departments'), value: String(list.length) },
             { label: L('최상위', 'Top level'), value: String(list.filter((d) => !d.parent_id).length) },
@@ -654,8 +655,6 @@ export function DepartmentsPage() {
           {tree.length === 0 ? (
             <div className="empty">
               <p>{L('아직 부서가 없습니다.', 'No departments yet.')}</p>
-              <p className="muted small">{L('학과 · 연구실 · 팀을 부서로 만들고, 사용자를 넣거나 가입 신청 때 고르게 합니다.', 'Make departments for faculties, labs or teams; add users or let sign-ups pick one.')}</p>
-              <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('첫 부서 만들기', 'Make the first department')}</button>
             </div>
           ) : (
           <div className="split-2">
@@ -760,10 +759,10 @@ export function BoardsPage() {
             <li>{L('USB: 데스크톱이 보드가 꽂힌 노드에서 돌아야 하고 VM의 usb4 슬롯을 씁니다.', 'USB: the desktop runs on the board\'s node and uses the VM\'s usb4 slot.')}</li>
             <li>{L('같은 케이블이 여러 개면 포트 경로(1-4.2)로 지정합니다. 보드 전원을 껐다 켜면 다시 연결하세요.', 'Use a port path (1-4.2) for alike cables. Re-attach after power-cycling a board.')}</li>
           </ul></HowTo>
-          <div className="toolbar">
-            <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('보드 추가', 'Add board')}</button>
+          <PageActions>
             <button type="button" className="btn" onClick={boards.reload}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
-          </div>
+            <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('보드 추가', 'Add board')}</button>
+          </PageActions>
           <SettingsStatus items={[
             { label: L('보드', 'Boards'), value: String(list.length) },
             { label: L('연결됨', 'Attached'), value: String(list.filter((b) => b.attached_desktop).length), tone: 'ok' },
@@ -982,7 +981,7 @@ export function BuildFarmPage() {
                 <tbody>{p.desktops.map((d) => (
                   <tr key={d.id}>
                     <td className="strong">{d.name}</td>
-                    <td>{d.status === 'running' ? <span className="chip chip-on">{L('실행 중', 'running')}</span> : <span className="chip">{L('꺼짐', 'off')}</span>}{d.in_session && <span className="chip chip-accent" style={{ marginLeft: 4 }}>{L('접속 중', 'connected')}</span>}</td>
+                    <td>{d.status === 'running' ? <span className="chip chip-on">{L('실행 중', 'running')}</span> : <span className="chip chip-neutral">{L('꺼짐', 'off')}</span>}{d.in_session && <span className="chip chip-accent" style={{ marginLeft: 4 }}>{L('접속 중', 'connected')}</span>}</td>
                     <td>{d.assigned_user ?? <span className="muted small">{L('빈 VM', 'free')}</span>}</td>
                     <td className="farm-cpu"><span className="bar-track"><span className="bar-fill" style={{ width: `${Math.min(100, d.cpu)}%` }} /></span><span className="muted small">{d.cpu}% · {d.maxcpu ?? '-'} vCPU</span></td>
                     <td className="muted small">{d.maxmem ? `${Math.round(d.mem / GB)} / ${Math.round(d.maxmem / GB)} GB` : '-'}</td>
@@ -997,7 +996,7 @@ export function BuildFarmPage() {
   );
 }
 
-const JOB_TONE: Record<JobStatus, string> = { queued: 'chip', running: 'chip chip-accent', done: 'chip chip-on', failed: 'chip chip-warn', cancelled: 'chip' };
+const JOB_TONE: Record<JobStatus, string> = { queued: 'chip chip-neutral', running: 'chip chip-accent', done: 'chip chip-on', failed: 'chip chip-danger', cancelled: 'chip chip-neutral' };
 
 /** "GPU 2 · A100 (0,1)" for a GPU job, '' for a plain build. */
 export function gpuText(j: BuildJob, L: (ko: string, en: string) => string) {
@@ -1025,6 +1024,7 @@ export function BuildJobsPanel({ pools, admin = false }: { pools: JobPool[]; adm
     try { await (admin ? researchApi.stopJob(j.id) : researchApi.stopMyJob(j.id)); jobs.reload(); } catch (e) { setNotice({ kind: 'error', text: errText(e) }); }
   }
   const list = jobs.state === 'ok' ? jobs.data : [];
+  const queueButton = <button type="button" className="btn primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} />{L('작업 넣기', 'Queue a job')}</button>;
   const gpuPools = pools.some((p) => (p.gpus_per_vm ?? 0) > 0);
   return (
     <section className="panel">
@@ -1040,7 +1040,7 @@ export function BuildJobsPanel({ pools, admin = false }: { pools: JobPool[]; adm
         </div>
         <div className="panel-actions">
           <button type="button" className="btn" onClick={jobs.reload}><Icon name="refresh" size={16} /></button>
-          <button type="button" className="btn primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} />{L('작업 넣기', 'Queue a job')}</button>
+          {admin ? <PageActions>{queueButton}</PageActions> : queueButton}
         </div>
       </div>
       <SettingsStatus items={(['queued', 'running', 'done', 'failed'] as JobStatus[]).map((k) => ({ label: S[k], value: String(list.filter((j) => j.status === k).length),
@@ -1313,10 +1313,10 @@ export function LicenseServersPage() {
             <li>{L('자동 감시를 켜면 5분마다 확인하고, 끊길 때와 살아날 때 알림 채널로 알립니다.', 'Watched servers are checked every 5 minutes; the alert channels hear when one goes down and when it is back.')}</li>
             <li>{L('MOAVI Desk는 라이선스 파일 · 키를 다루지 않습니다.', 'MOAVI Desk never handles licence files or keys.')}</li>
           </ul></HowTo>
-          <div className="toolbar">
-            <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('라이선스 서버 추가', 'Add licence server')}</button>
+          <PageActions>
             <button type="button" className="btn" onClick={servers.reload}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
-          </div>
+            <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('라이선스 서버 추가', 'Add licence server')}</button>
+          </PageActions>
           <SettingsStatus items={[
             { label: L('라이선스 서버', 'Servers'), value: String(list.length) },
             { label: L('정상', 'OK'), value: String(list.filter((s) => s.last_ok === 1).length), tone: 'ok' },

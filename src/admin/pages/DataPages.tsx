@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { useEffect, useState } from 'react';
 import {
   bytesText, dataApi, ruleText, statusText,
@@ -33,6 +34,10 @@ const EMPTY: DatasetInput = {
   admin_path: '', pool_ids: [], access: [], export: 'approval', tags: [], enabled: true,
 };
 
+function DatasetText({ children }: { children: string }) {
+  return <span className="dataset-text" title={children}>{children}</span>;
+}
+
 export function DatasetsPage() {
   const { L, lang } = useL();
   const list = useLoad(dataApi.adminDatasets);
@@ -54,26 +59,37 @@ export function DatasetsPage() {
             { label: L('반출 승인 대기', 'Export requests waiting'), value: String(d.pending), tone: d.pending ? 'warn' : undefined },
           ]} />
           <div className="toolbar">
-            <p className="muted small" style={{ margin: 0 }}>{L(`NAS 폴더를 풀의 데스크톱에 읽기 전용으로 붙입니다: Linux /nas/datasets/<이름>, Windows ${d.windows_root}\\<이름>`,
-              `NAS folders mounted read-only on pool desktops: Linux /nas/datasets/<name>, Windows ${d.windows_root}\\<name>`)}</p>
-            <span className="spacer" />
-            <button type="button" className="btn primary" onClick={() => setEdit('new')}><Icon name="plus" size={16} />{L('데이터셋 등록', 'Register a dataset')}</button>
+            <span className="muted small">{L('NAS 폴더를 읽기 전용으로 연결합니다.', 'NAS folders are mounted read-only.')}</span>
+            <HowTo>
+              <p>Linux · <code>/nas/datasets/&lt;{L('이름', 'name')}&gt;</code></p>
+              <p>Windows · <code>{d.windows_root}\&lt;{L('이름', 'name')}&gt;</code></p>
+            </HowTo>
+            <PageActions><button type="button" className="btn primary" onClick={() => setEdit('new')}><Icon name="plus" size={16} />{L('데이터셋 등록', 'Register a dataset')}</button></PageActions>
           </div>
           {note && <div className="alert small info" role="status">{note}</div>}
           {d.datasets.length === 0 ? <div className="empty"><p>{L('등록한 데이터셋이 없습니다.', 'No datasets yet.')}</p></div> : (
             <div className="table-scroll">
-              <table className="table compact-head">
+              <table className="table compact-head datasets">
                 <thead><tr><th>{L('데이터셋', 'Dataset')}</th><th>NAS</th><th>{L('풀 · 접근', 'Pools · access')}</th><th className="num">{L('크기', 'Size')}</th><th>{L('반출', 'Export')}</th><th className="actions" /></tr></thead>
                 <tbody>
                   {d.datasets.map((x) => (
                     <tr key={x.id}>
-                      <td><span className="strong">{x.title || x.name}</span>{!x.enabled && <span className="chip chip-free chip-gap">{L('꺼짐', 'off')}</span>}
-                        <br /><code className="code small">{x.linux}</code>{x.version && <span className="muted small"> · {x.version}</span>}</td>
-                      <td className="small"><code className="code">{x.nas}</code>{x.mounted ? <><br /><span className="muted">{L('엔진 마운트', 'engine mount')} {x.admin_path}</span></> : null}</td>
-                      <td className="small">{x.pool_ids.length ? x.pool_ids.map((id) => d.pools.find((p) => p.id === id)?.name ?? id).join(', ') : L('공유 저장소가 있는 모든 풀', 'every pool with shared storage')}
-                        <br /><span className="muted">{x.access.length ? x.access.map((s) => `${s.subject_type === 'user' ? '' : s.subject_type === 'group' ? L('그룹 ', 'group ') : L('부서 ', 'dept ')}${s.subject_id}`).join(', ') : L('풀의 모든 사용자', 'everyone in its pools')}</span></td>
+                      <td>
+                        <strong><DatasetText>{x.title || x.name}</DatasetText></strong>
+                        {!x.enabled && <span className="chip chip-free">{L('꺼짐', 'Off')}</span>}
+                        <code className="small"><DatasetText>{x.linux}</DatasetText></code>
+                        {x.version && <span className="muted small"><DatasetText>{x.version}</DatasetText></span>}
+                      </td>
+                      <td className="small">
+                        <code><DatasetText>{x.nas}</DatasetText></code>
+                        {x.mounted && <span className="muted"><DatasetText>{`${L('엔진 마운트', 'Engine mount')} ${x.admin_path ?? ''}`}</DatasetText></span>}
+                      </td>
+                      <td className="small">
+                        <DatasetText>{x.pool_ids.length ? x.pool_ids.map((id) => d.pools.find((p) => p.id === id)?.name ?? id).join(', ') : L('공유 저장소가 있는 모든 풀', 'every pool with shared storage')}</DatasetText>
+                        <span className="muted"><DatasetText>{x.access.length ? x.access.map((s) => `${s.subject_type === 'user' ? '' : s.subject_type === 'group' ? L('그룹 ', 'group ') : L('부서 ', 'dept ')}${s.subject_id}`).join(', ') : L('풀의 모든 사용자', 'everyone in its pools')}</DatasetText></span>
+                      </td>
                       <td className="num small nowrap">{bytesText(x.size_bytes)}{x.files !== null && <><br /><span className="muted">{x.files.toLocaleString()} {L('개', 'files')}</span></>}
-                        {x.measured_at && <><br /><span className="muted">{when(x.measured_at, lang)}</span></>}{x.measure_error && <><br /><span className="chip chip-warn" title={x.measure_error}>!</span></>}</td>
+                        {x.measured_at && <span className="muted"><DatasetText>{when(x.measured_at, lang)}</DatasetText></span>}{x.measure_error && <><br /><span className="chip chip-warn" title={x.measure_error}>{L('측정 실패', 'Failed')}</span></>}</td>
                       <td><span className={ruleChip(x.export)}>{ruleText(x.export, L)}</span></td>
                       <td className="actions">
                         <button type="button" className="btn small-btn" disabled={busy === x.id} onClick={() => measure(x)}>{busy === x.id ? L('측정 중…', 'Measuring…') : L('크기 측정', 'Measure')}</button>
@@ -401,8 +417,7 @@ export function DataUsagePage() {
             <span className="spacer" />
             <label className="check-inline"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />{L('경고만', 'Warnings only')}</label>
           </div>
-          <p className="muted small">{L('사용량은 접속 때(6시간마다)나 "지금 확인"에서 잽니다. 실제 제한은 NAS quota입니다.',
-            'Measured at a connect (every 6 hours) or by Check now. The NAS quota is the real limit.')}</p>
+          <p className="muted small">{L('접속 시 6시간 간격으로 측정하며 NAS 할당량이 적용됩니다.', 'Measured on connection every 6 hours. NAS quotas apply.')}</p>
           <div className="table-scroll">
             <table className="table compact-head">
               <thead><tr><th>{L('풀', 'Pool')}</th><th>{L('사용자', 'User')}</th><th>{L('폴더', 'Folder')}</th><th className="num">{L('사용량', 'Used')}</th><th className="num">{L('할당량', 'Quota')}</th><th>{L('측정', 'Measured')}</th></tr></thead>

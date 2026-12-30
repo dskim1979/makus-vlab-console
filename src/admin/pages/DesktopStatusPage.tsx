@@ -1,3 +1,4 @@
+import { ListTools } from '../../components/ListTools';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/admin';
@@ -30,19 +31,6 @@ export function DesktopStatusPage() {
 
   return (
     <>
-      <div className="toolbar">
-        <select value={pool} onChange={(e) => setPool(e.target.value)} aria-label={t('desk.pool')}>
-          <option value="">{t('desk.pool')}: {t('common.all')}</option>
-          {pools.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </select>
-        <select value={state} onChange={(e) => setState(e.target.value)} aria-label={t('desk.state')}>
-          <option value="">{t('desk.state')}: {t('common.all')}</option>
-          {STATES.map((s) => <option key={s} value={s}>{t(`portal.state.${s}` as MessageKey)}</option>)}
-        </select>
-        <input type="search" placeholder={t('common.search')} value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="button" className="btn" onClick={desktops.reload}>{t('common.refresh')}</button>
-      </div>
-
       <WorkPanel onChanged={desktops.reload} />
 
       <LoadState value={desktops} retry={desktops.reload}>
@@ -53,13 +41,25 @@ export function DesktopStatusPage() {
             (!needle || [d.name, d.assigned_user ?? '', String(d.vmid), d.node].some((s) => s.toLowerCase().includes(needle))));
           const counts = STATES.map((s) => [s, list.filter((d) => d.state === s).length] as const).filter(([, n]) => n > 0);
           return (
-            <>
+            <section className="list-card">
+              <div className="vt-row list-bar">
+                <input type="search" className="vt-search" aria-label={t('common.search')} placeholder={t('common.search')} value={q} onChange={(e) => setQ(e.target.value)} />
+                <select value={pool} onChange={(e) => setPool(e.target.value)} aria-label={t('desk.pool')}>
+                  <option value="">{t('desk.pool')}: {t('common.all')}</option>
+                  {pools.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+                <select value={state} onChange={(e) => setState(e.target.value)} aria-label={t('desk.state')}>
+                  <option value="">{t('desk.state')}: {t('common.all')}</option>
+                  {STATES.map((s) => <option key={s} value={s}>{t(`portal.state.${s}` as MessageKey)}</option>)}
+                </select>
+                <ListTools count={rows.length} total={list.length} reload={desktops.reload} />
+              </div>
               <div className="summary">
                 <span className="strong">{list.length} {t('desk.count')}</span>
                 {counts.map(([s, n]) => <span key={s}><StateBadge state={s} /> {n}</span>)}
               </div>
               {rows.length === 0 ? <div className="empty"><p>{t('desk.allEmpty')}</p></div> : (
-                <table className="table">
+                <div className="table-scroll"><table className="table">
                   <thead>
                     <tr>
                       <th>{t('desk.name')}</th><th>{t('desk.pool')}</th><th className="num">VMID</th>
@@ -81,9 +81,9 @@ export function DesktopStatusPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></div>
               )}
-            </>
+            </section>
           );
         }}
       </LoadState>

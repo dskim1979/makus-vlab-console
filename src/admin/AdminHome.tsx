@@ -77,7 +77,7 @@ function Attention({ s }: { s: Summary }) {
   const items: { text: string; to: string }[] = [];
   if (s.clusters.total === 0) items.push({ text: pick({ ko: '연결된 클러스터가 없습니다', en: 'No cluster connected' }), to: '/admin/cluster/connections' });
   else if (offline) items.push({ text: `${t('dash.clusters')} · ${t('dash.offline').replace('{n}', String(offline))}`, to: '/admin/cluster/connections' });
-  if (errors) items.push({ text: `${t('dash.desktopsOk')} · ${t('dash.errors').replace('{n}', String(errors))}`, to: '/admin/pools/vms/status' });
+  if (errors) items.push({ text: `${t('dash.desktopsOk')} · ${t('dash.errors').replace('{n}', String(errors))}`, to: '/admin/machines/list/status' });
   if (!items.length) {
     return <div className="attn attn-ok" role="status"><span className="st-badge st-ok">{pick({ ko: '정상', en: 'Healthy' })}</span>
       <span>{pick({ ko: '클러스터와 데스크톱에 확인할 문제가 없습니다.', en: 'Nothing needs attention in clusters and desktops.' })}</span></div>;
@@ -99,7 +99,7 @@ function Health({ s }: { s: Summary }) {
       text: offline ? t('dash.offline').replace('{n}', String(offline)) : t('sum.connectedOf').replace('{n}', String(s.clusters.connected)),
       to: '/admin/cluster/connections' },
     { label: t('dash.desktopsOk'), ok: errors === 0, text: errors ? t('dash.errors').replace('{n}', String(errors)) : t('dash.ok'),
-      to: '/admin/pools/vms/status' },
+      to: '/admin/machines/list/status' },
     { label: t('dash.engine'), ok: true, text: `${s.versions.engine} · API ${s.versions.vlab_api}`, to: '/admin/ops/summary' },
   ];
   return (

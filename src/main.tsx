@@ -10,6 +10,7 @@ import './styles.css';
 import './admin/pages/tables.css';   // after styles.css: its rules refine the shared ones (.menu, .table)
 import './console.css';   // design layer v4: tokens are in styles.css, this refines the shared parts
 import './themes.css';   // colour themes (html[data-accent], src/theme.ts)
+import './vdi.css';   // VDI frame (12-30): navy bar, white menu, filled selection
 
 
 createRoot(document.getElementById('root')!).render(

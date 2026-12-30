@@ -39,20 +39,13 @@ export function ReservePage() {
   return (
     <main className="page">
       <div className="page-head">
-        <div>
-          <h1>{L('예약', 'Bookings')}</h1>
-          <p className="muted">{lab ? L('실습실 · 데스크톱 · 카드 · 보드를 미리 잡아 둡니다.',
-            'Book rooms, desktops, cards and boards ahead.')
-            : L('GPU · NPU · FPGA 카드와 보드(JTAG)를 내 데스크톱에 쓸 시간을 미리 잡아 둡니다.', 'Book a GPU, NPU or FPGA card or a board for your desktop ahead.')}</p>
-        </div>
-        <div className="page-tools">
-          <div className="segmented" role="tablist">
-            {([...(lab ? [['mine', L('내 예약', 'Mine')], ['new', L('새 예약', 'New')], ['calendar', L('달력 · 빈 시간', 'Calendar')]] as const : []),
-              ...(accel ? [['cards', L('카드 · 보드', 'Cards and boards')]] as const : [])]).map(([k, label]) => (
-              <button key={k} type="button" role="tab" className={tab === k ? 'on' : ''} aria-selected={tab === k} onClick={() => { setTab(k); setNote(null); }}>{label}</button>
-            ))}
-          </div>
-        </div>
+        <h1>{L('예약', 'Bookings')}</h1>
+      </div>
+      <div className="page-tabs" role="tablist" aria-label={L('예약', 'Bookings')}>
+        {([...(lab ? [['mine', L('내 예약', 'Mine')], ['new', L('새 예약', 'New')], ['calendar', L('일정 · 빈 시간', 'Schedule & availability')]] as const : []),
+          ...(accel ? [['cards', L('카드 · 보드', 'Cards and boards')]] as const : [])]).map(([k, label]) => (
+          <button key={k} type="button" role="tab" className={tab === k ? 'on' : ''} aria-selected={tab === k} onClick={() => { setTab(k); setNote(null); }}>{label}</button>
+        ))}
       </div>
       {note && <div className="alert small info" role="status">{note}</div>}
       {error && <div className="alert small error" role="alert">{error}</div>}
@@ -95,7 +88,7 @@ export function ReservePage() {
           ) : <div className="empty"><p>{L('예약할 수 있는 실습실이나 풀이 없습니다.', 'There is nothing you may book.')}</p></div>}
         </LoadState>
       )}
-      {tab === 'calendar' && <FreeTimes onNew={() => setTab('new')} />}
+      {tab === 'calendar' && <section className="panel"><FreeTimes onNew={() => setTab('new')} /></section>}
       {editing && options.state === 'ok' && (
         <Dialog open wide title={L('예약 변경', 'Change the booking')} onClose={() => setEditing(null)}>
           <ReserveForm options={options.data} initial={editing}
@@ -187,7 +180,7 @@ export function ReservationsNow() {
             <span className="muted small">{r.lab ?? r.pool} · {r.start_at.slice(11)}–{r.end_at.slice(11)} · {r.requester}</span>
             <span className="spacer" />
             {r.running ? <button type="button" className="btn connect" disabled={busy !== null} onClick={() => openDesktop(r)}><Icon name="vm" size={16} />{L('데스크톱 열기', 'Open desktop')}</button>
-              : <span className="chip">{L(`${r.start_at.slice(11)} 시작`, `Starts ${r.start_at.slice(11)}`)}</span>}
+              : <span className="chip chip-info">{L(`${r.start_at.slice(11)} 시작`, `Starts ${r.start_at.slice(11)}`)}</span>}
           </li>
         ))}
       </ul>

@@ -35,24 +35,32 @@ export function ResourcesPage() {
       {leases.state === 'error' && leases.status === 404 ? <div className="alert">{t('portal.notReady')}</div> : (
         <LoadState value={leases} retry={leases.reload}>
           {(list) => list.length === 0 ? <div className="empty"><p>{t('portal.noLeases')}</p></div> : (
-            <div className="res-list">
-              {list.map((l) => (
-                <div key={l.id} className="res-item">
-                  <span className="quick-icon"><Icon name={l.kind === 'gpu' ? 'gpu' : l.kind === 'card' || l.kind === 'fpga' ? 'fpga' : l.kind === 'usb' ? 'usb' : 'vm'} size={20} /></span>
-                  <span className="strong">{l.name}</span>
-                  {l.desktop && <span className="chip">{l.desktop}</span>}
-                  {l.use && <UseChip use={l.use} />}
-                  {l.reclaim?.state === 'suggested' && (
-                    <span className="chip chip-warn" title={L('오랫동안 사용률이 낮았습니다. 필요 없으면 반납해 주세요. 계속 쓰려면 데스크톱에서 "작업 중"을 켜 두세요.',
-                      'Barely used for a long time. Give it back if you do not need it, or turn on "Working" on its desktop.')}>{L('회수 예정 안내', 'Reclaim suggested')}</span>
-                  )}
-                  {l.ends_at && (
-                    <span className="muted small">
-                      {t('portal.until')} {new Date(l.ends_at).toLocaleString(lang === 'ko' ? 'ko-KR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })}
-                    </span>
-                  )}
-                </div>
-              ))}
+            <div className="list-card">
+              <div className="table-scroll">
+                <table className="table">
+                  <thead><tr>
+                    <th>{L('자원', 'Resource')}</th><th>{L('데스크톱', 'Desktop')}</th>
+                    <th>{L('사용 상태', 'Usage')}</th><th>{L('반납 기한', 'Due')}</th>
+                  </tr></thead>
+                  <tbody>{list.map((l) => (
+                    <tr key={l.id}>
+                      <td><span className="cluster-label">
+                        <Icon name={l.kind === 'gpu' ? 'gpu' : l.kind === 'card' || l.kind === 'fpga' ? 'fpga' : l.kind === 'usb' ? 'usb' : 'vm'} size={16} />
+                        {l.name}
+                      </span></td>
+                      <td>{l.desktop || '—'}</td>
+                      <td>
+                        {l.use && <UseChip use={l.use} />}
+                        {l.reclaim?.state === 'suggested' ? (
+                          <div><span className="chip chip-warn" title={L('사용률이 낮습니다. 계속 쓰려면 데스크톱에서 “작업 중”을 켜세요.',
+                            'Low usage. Turn on “Working” on the desktop to keep it.')}>{L('회수 권장', 'Reclaim suggested')}</span></div>
+                        ) : !l.use && '—'}
+                      </td>
+                      <td className="nowrap">{l.ends_at ? new Date(l.ends_at).toLocaleString(lang === 'ko' ? 'ko-KR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
             </div>
           )}
         </LoadState>
@@ -75,7 +83,7 @@ export function ResourcesPage() {
                 {f.last && f.last.ok === false && <span className="chip chip-warn" style={{ marginLeft: 8 }}>{storageCodeText(f.last.code, L)}</span>}
                 {f.last?.warnings.includes('LOCAL_ACCOUNT') && <span className="chip chip-accent" style={{ marginLeft: 8 }}>{storageCodeText('LOCAL_ACCOUNT', L)}</span>}
               </div>
-              {f.data_on_nas_only && <div className="alert info small">{L('이 풀의 데스크톱은 처음 상태로 돌아갑니다. 데이터는 아래 NAS 폴더에만 남습니다.', "This pool's desktops go back to their base; data stays only in the NAS folders below.")}</div>}
+              {f.data_on_nas_only && <div className="alert info small">{L('데스크톱 초기화 후에는 아래 NAS 폴더의 파일만 남습니다.', "Only files in these NAS folders survive a desktop reset.")}</div>}
               {FOLDER_KEYS.filter((k) => f.folders[k]).map((k) => {
                 const x = f.folders[k]!;
                 const used = f.usage[k];

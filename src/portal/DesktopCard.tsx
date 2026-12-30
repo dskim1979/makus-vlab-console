@@ -152,7 +152,7 @@ export function DesktopCard({ d, busy, fav, onFav, onConnect, onPower, error, hi
   const autoStart = d.policy?.start_on_connect !== false;
   const folder = d.storage ? d.storage.folders.home ?? d.storage.folders.scratch ?? d.storage.folders.project : undefined;
 
-  // 접속: one click opens the remembered way (else the first below); the arrow lists the others.
+  // 접속: one click opens the remembered way (else the first below); the more menu lists the others.
   // Windows: the secure gateway's browser RDP, then the .rdp, then the in-browser console. Linux: RDP when it
   // has xrdp, else the console; the gateway's SSH terminal and SPICE after.
   type Way = 'wg-rdp' | 'rdp' | 'vnc' | 'spice' | 'wg-ssh';
@@ -167,26 +167,17 @@ export function DesktopCard({ d, busy, fav, onFav, onConnect, onPower, error, hi
     try { return (localStorage.getItem(`vlab.way.${d.id}`) as Way | null) ?? undefined; } catch { return undefined; }
   });
   const main = ways.find((w) => w.key === way) ?? ways[0];
-  const [wayMenu, setWayMenu] = useState(false);
-  const wayRef = useRef<HTMLDivElement>(null);
   function go(w: Way, remember: boolean) {
     if (remember) {
       setWay(w);
       try { localStorage.setItem(`vlab.way.${d.id}`, w); } catch { /* per-browser convenience only */ }
     }
-    setWayMenu(false);
+    setMenu(false);
     // a stopped desktop: the console starts it by itself; for the others start it first (the card says so)
     if (!running && w !== 'vnc') { onPower('start'); return; }
     onConnect(w);
   }
   const canGo = (w: Way) => !busy && (running || (d.state === 'stopped' && autoStart && (w === 'vnc' || canPower)));
-
-  useEffect(() => {
-    if (!wayMenu) return;
-    const close = (e: MouseEvent) => { if (!wayRef.current?.contains(e.target as Node)) setWayMenu(false); };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [wayMenu]);
 
   useEffect(() => {
     if (!menu) return;
@@ -207,38 +198,51 @@ export function DesktopCard({ d, busy, fav, onFav, onConnect, onPower, error, hi
           aria-label={t(fav ? 'portal.unfav' : 'portal.fav')} title={t(fav ? 'portal.unfav' : 'portal.fav')} onClick={onFav}>
           <Icon name="star" size={17} />
         </button>
-        <div className="menu-wrap" ref={menuRef}>
-          <button type="button" className="icon-btn" aria-label={t('portal.more')} aria-expanded={menu}
-            onClick={() => setMenu((m) => !m)}><Icon name="more" size={18} /></button>
-          {menu && (
-            <div className="menu" role="menu">
-              {filesOn && (
-                <button type="button" role="menuitem" disabled={busy || !running} onClick={() => { setMenu(false); setFiles(true); }}>
-                  <Icon name="box" size={16} />{pick({ ko: '파일', en: 'Files' })}
-                </button>
-              )}
-              {!canPower ? null : running ? (
-                <>
-                  <button type="button" role="menuitem" disabled={busy}
-                    onClick={() => { setMenu(false); if (confirm(t('power.shutdownConfirm')) && cardOk()) onPower('shutdown'); }}>
-                    <Icon name="logout" size={16} />{t('power.shutdown')}
+        {(ways.length > 1 || filesOn || canPower) && (
+          <div className="menu-wrap" ref={menuRef}>
+            <button type="button" className="icon-btn" aria-label={t('portal.more')} aria-haspopup="menu" aria-expanded={menu}
+              onClick={() => setMenu((m) => !m)}><Icon name="more" size={18} /></button>
+            {menu && (
+              <div className="menu" role="menu">
+                {ways.length > 1 && (
+                  <>
+                    <div className="menu-label">{t('portal.wayPick')}</div>
+                    {ways.map((w) => (
+                      <button key={w.key} type="button" role="menuitem" disabled={!canGo(w.key)} onClick={() => go(w.key, true)}>
+                        <Icon name={w.icon} size={16} />{w.label}
+                        {w.key === main.key && <span className="menu-check">{t('portal.wayDefault')}</span>}
+                      </button>
+                    ))}
+                  </>
+                )}
+                {filesOn && (
+                  <button type="button" role="menuitem" disabled={busy || !running} onClick={() => { setMenu(false); setFiles(true); }}>
+                    <Icon name="box" size={16} />{pick({ ko: '파일', en: 'Files' })}
                   </button>
-                  <button type="button" role="menuitem" disabled={busy} onClick={() => { setMenu(false); if (cardOk()) onPower('reboot'); }}>
-                    <Icon name="refresh" size={16} />{t('power.reboot')}
+                )}
+                {!canPower ? null : running ? (
+                  <>
+                    <button type="button" role="menuitem" disabled={busy}
+                      onClick={() => { setMenu(false); if (confirm(t('power.shutdownConfirm')) && cardOk()) onPower('shutdown'); }}>
+                      <Icon name="logout" size={16} />{t('power.shutdown')}
+                    </button>
+                    <button type="button" role="menuitem" disabled={busy} onClick={() => { setMenu(false); if (cardOk()) onPower('reboot'); }}>
+                      <Icon name="refresh" size={16} />{t('power.reboot')}
+                    </button>
+                    <button type="button" role="menuitem" className="danger" disabled={busy}
+                      onClick={() => { setMenu(false); if (confirm(t('power.stopConfirm')) && cardOk()) onPower('stop'); }}>
+                      <Icon name="info" size={16} />{t('power.stop')}
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" role="menuitem" disabled={busy} onClick={() => { setMenu(false); onPower('start'); }}>
+                    <Icon name="play" size={16} />{t('power.start')}
                   </button>
-                  <button type="button" role="menuitem" className="danger" disabled={busy}
-                    onClick={() => { setMenu(false); if (confirm(t('power.stopConfirm')) && cardOk()) onPower('stop'); }}>
-                    <Icon name="info" size={16} />{t('power.stop')}
-                  </button>
-                </>
-              ) : (
-                <button type="button" role="menuitem" disabled={busy} onClick={() => { setMenu(false); onPower('start'); }}>
-                  <Icon name="play" size={16} />{t('power.start')}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       <Screen d={d} family={family} />
@@ -261,8 +265,8 @@ export function DesktopCard({ d, busy, fav, onFav, onConnect, onPower, error, hi
         </div>
       )}
       {d.storage?.data_on_nas_only && (
-        <div className="muted small dtile-note">{pick({ ko: '이 데스크톱은 처음 상태로 돌아갑니다 — 남길 파일은 내 폴더(NAS)에 저장하세요.',
-          en: 'This desktop goes back to its base - keep files in your NAS folder.' })}</div>
+        <div className="muted small dtile-note">{pick({ ko: '초기화 전 내 폴더(NAS)에 저장하세요.',
+          en: 'Save to your NAS folder before reset.' })}</div>
       )}
 
       {d.work && (running || d.work.hold || d.work.deferrals.length > 0) && <WorkStrip deskId={d.id} work={d.work} onChanged={onChanged} />}
@@ -280,28 +284,10 @@ export function DesktopCard({ d, busy, fav, onFav, onConnect, onPower, error, hi
             <Icon name="play" size={15} />{t('power.start')}
           </button>
         ) : main ? (
-          <div className="split-btn" ref={wayRef}>
-            <button type="button" className="btn primary split-main" disabled={!canGo(main.key)}
-              title={main.label} onClick={() => go(main.key, false)}>
-              <Icon name={main.icon} size={15} />{t('portal.connect')}
-            </button>
-            {ways.length > 1 && (
-              <button type="button" className="btn primary split-arrow" aria-label={t('portal.wayPick')} aria-expanded={wayMenu}
-                disabled={busy} onClick={() => setWayMenu((m) => !m)}>
-                <span className="split-chev"><Icon name="chevron" size={14} /></span>
-              </button>
-            )}
-            {wayMenu && (
-              <div className="menu menu-up" role="menu">
-                {ways.map((w) => (
-                  <button key={w.key} type="button" role="menuitem" disabled={!canGo(w.key)} onClick={() => go(w.key, true)}>
-                    <Icon name={w.icon} size={16} />{w.label}
-                    {w.key === main.key && <span className="menu-check">{t('portal.wayDefault')}</span>}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <button type="button" className="btn primary" disabled={!canGo(main.key)}
+            title={main.label} onClick={() => go(main.key, false)}>
+            <Icon name={main.icon} size={15} />{t('portal.connect')}
+          </button>
         ) : null}
       </footer>
       {files && <DesktopFiles desktopId={d.id} name={d.name} onClose={() => setFiles(false)} />}

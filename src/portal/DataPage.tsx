@@ -55,14 +55,12 @@ export function DataPage() {
           <button type="button" className="btn" onClick={mine.reload}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
         </div>
       </div>
-      <div className="toolbar">
-        <div className="segmented" role="tablist">
-          {([['files', L('내 폴더', 'My folders')], ['datasets', L('데이터셋', 'Datasets')], ['requests', L('반출 요청', 'Export requests')]] as const).map(([k, label]) => (
-            <button key={k} type="button" role="tab" className={tab === k ? 'on' : ''} aria-selected={tab === k} onClick={() => { setTab(k); setNote(null); }}>
-              {label}{k === 'requests' && approved > 0 && <span className="chip chip-ok chip-gap">{approved}</span>}
-            </button>
-          ))}
-        </div>
+      <div className="page-tabs" role="tablist" aria-label={L('데이터', 'Data')}>
+        {([['files', L('내 폴더', 'My folders')], ['datasets', L('데이터셋', 'Datasets')], ['requests', L('반출 요청', 'Export requests')]] as const).map(([k, label]) => (
+          <button key={k} type="button" role="tab" className={tab === k ? 'on' : ''} aria-selected={tab === k} onClick={() => { setTab(k); setNote(null); }}>
+            {label}{k === 'requests' && approved > 0 && <span className="chip-gap">({approved})</span>}
+          </button>
+        ))}
       </div>
       {note && <div className="alert small info" role="status">{note}</div>}
       {mine.state === 'error' && mine.status === 404 ? <div className="alert">{L('엔진이 아직 이 기능을 지원하지 않습니다.', 'The engine does not have this yet.')}</div> : (
@@ -101,8 +99,7 @@ function FilesTab({ data, onAsk, onChanged }: { data: MyData; onAsk: (a: Ask) =>
   useEffect(() => { if (space && !space.folders[folder]) setFolder(keys[0] ?? 'home'); setPath(''); }, [poolId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!space) {
-    return <div className="empty"><p>{L('공유 저장소가 있는 풀이 없습니다. 관리자가 풀의 공유 저장소를 켜면 여기서 파일을 올리고 받습니다.',
-      'No pool with shared storage. Once the admin turns it on for a pool, files move here.')}</p></div>;
+    return <div className="empty"><p>{L('공유 저장소가 있는 풀이 없습니다.', 'No pools have shared storage.')}</p></div>;
   }
   const target: Target = { pool_id: space.pool_id, folder, path };
   const f = space.folders[folder];
@@ -182,11 +179,11 @@ function FilesTab({ data, onAsk, onChanged }: { data: MyData; onAsk: (a: Ask) =>
             ? L('할당량을 넘었습니다. 필요 없는 파일을 지우세요.' + (pol.quota_block ? ' 이 풀은 할당량을 넘는 업로드를 막습니다.' : ''), 'Over quota - remove files you do not need.' + (pol.quota_block ? ' Uploads over the quota are refused here.' : ''))
             : L('할당량의 90%를 넘었습니다.', 'Over 90% of the quota.')}</div>}
           <p className="muted small" style={{ margin: 0 }}>
-            {space.mode === 'engine' && L(`엔진이 NAS로 바로 전송합니다. ${pol.max_file_gb ? `파일당 최대 ${pol.max_file_gb} GB, ` : ''}끊기면 같은 파일을 다시 골라 이어서 올립니다.`,
-              `The engine writes to the NAS directly. ${pol.max_file_gb ? `Up to ${pol.max_file_gb} GB a file; ` : ''}pick the same file again to resume.`)}
-            {space.mode === 'agent' && L(`실행 중인 내 데스크톱을 거쳐 전송합니다 (파일당 ${bytesText(data.agent_max)}까지). 큰 파일은 SFTP나 데스크톱에서 옮기세요.`,
-              `Files go through your running desktop (up to ${bytesText(data.agent_max)} each). Move larger ones with SFTP or on the desktop.`)}
-            {space.mode === 'none' && L('지금은 파일을 옮길 경로가 없습니다. 이 풀의 Linux 데스크톱을 켜면 작은 파일을 옮길 수 있습니다.', 'No way to move files now; start a Linux desktop of the pool for small files.')}
+            {space.mode === 'engine' && L(`NAS 직접 전송${pol.max_file_gb ? ` · 파일당 최대 ${pol.max_file_gb} GB` : ''} · 같은 파일을 다시 선택하면 이어서 올립니다.`,
+              `Direct to NAS${pol.max_file_gb ? ` · ${pol.max_file_gb} GB per file` : ''} · Select the same file to resume.`)}
+            {space.mode === 'agent' && L(`데스크톱 경유 · 파일당 최대 ${bytesText(data.agent_max)} · 큰 파일은 SFTP나 데스크톱에서 옮기세요.`,
+              `Via desktop · ${bytesText(data.agent_max)} per file · Use SFTP or your desktop for larger files.`)}
+            {space.mode === 'none' && L('작은 파일을 전송하려면 이 풀의 Linux 데스크톱을 켜세요.', 'Start a Linux desktop in this pool to transfer small files.')}
           </p>
         </section>
       )}
@@ -313,7 +310,7 @@ function DatasetsTab({ onAsk }: { onAsk: (a: Ask) => void }) {
                 <div className="chip-row">
                   <span className="chip"><code>{ds.name}</code></span>
                   {ds.version && <span className="chip">{L('버전', 'version')} {ds.version}</span>}
-                  {ds.tags.map((t) => <span key={t} className="chip chip-free">{t}</span>)}
+                  {ds.tags.map((t) => <span key={t} className="chip">{t}</span>)}
                 </div>
                 {ds.description && <p className="small ds-desc">{ds.description}</p>}
                 <dl className="ds-meta small">
@@ -383,7 +380,7 @@ function RequestsTab({ list, onChanged }: { list: DataRequest[]; onChanged: (msg
       setTimeout(() => onChanged(L('받기를 시작했습니다. 이 링크는 다시 처음부터 받을 수 없습니다.', 'Started. The link does not start over again.')), 1500);
     } catch (e) { setError(dataCodeText(errCode(e), L)); }
   }
-  if (list.length === 0) return <div className="empty"><p>{L('반출 요청이 없습니다. 승인이 필요한 파일의 "반출 요청"을 누르면 여기에 남습니다.', 'No requests yet. Files that need approval show "Request".')}</p></div>;
+  if (list.length === 0) return <div className="empty"><p>{L('반출 요청이 없습니다.', 'No export requests yet.')}</p></div>;
   return (
     <>
       {error && <div className="alert small error">{error}</div>}

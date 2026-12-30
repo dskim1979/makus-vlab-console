@@ -9,7 +9,7 @@ import { useCluster } from './pages/ClusterPages';
 // 대시보드 > 증설 예측: a straight line through the daily numbers of the cluster and the day each
 // metric would reach its threshold (pegaprox/vlab/forecast.py). Worst first.
 
-const TONE: Record<ForecastLevel, string> = { now: 'chip chip-warn', soon: 'chip chip-warn', watch: 'chip chip-accent', ok: 'chip chip-on', unknown: 'chip' };
+const TONE: Record<ForecastLevel, string> = { now: 'chip chip-danger', soon: 'chip chip-warn', watch: 'chip chip-accent', ok: 'chip chip-on', unknown: 'chip chip-neutral' };
 const COLOR: Record<ForecastLevel, string> = { now: 'var(--danger, #e5484d)', soon: 'var(--warn, #f0a35e)', watch: 'var(--accent, #53b1b1)', ok: 'var(--ok, #46a758)', unknown: 'var(--muted, #8a9ab4)' };
 
 export function ForecastPanel() {

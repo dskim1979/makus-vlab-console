@@ -10,9 +10,9 @@ import { useI18n } from '../../i18n';
 // found in the desktop VMs that carry a card, the boards and the licence servers. Advice only.
 
 const SEV: Record<CheckSeverity, { ko: string; en: string; chip: string }> = {
-  error: { ko: '문제', en: 'Problem', chip: 'chip chip-warn' },
-  warn: { ko: '주의', en: 'Warning', chip: 'chip chip-accent' },
-  info: { ko: '알아 둘 것', en: 'Good to know', chip: 'chip' },
+  error: { ko: '문제', en: 'Problem', chip: 'chip chip-danger' },
+  warn: { ko: '주의', en: 'Warning', chip: 'chip chip-warn' },
+  info: { ko: '알아 둘 것', en: 'Good to know', chip: 'chip chip-info' },
 };
 
 export function AccelChecksPage() {
@@ -28,8 +28,7 @@ export function AccelChecksPage() {
         list.forEach((f) => { const k = f.name ?? '-'; groups.set(k, [...(groups.get(k) ?? []), f]); });
         return (
           <>
-            <p className="muted small page-intro">{L('GPU · Alveo · NPU 패스스루에서 문제가 될 설정을 찾습니다. 아무것도 바꾸지 않습니다.',
-              'Flags settings known to break GPU, Alveo and NPU passthrough. Changes nothing.')}</p>
+            <p className="muted small page-intro">{L('GPU · Alveo · NPU 패스스루 설정을 점검합니다.', 'Check GPU, Alveo and NPU passthrough settings.')}</p>
             <div className="toolbar">
               <div className="seg" role="group">
                 {(['all', 'error', 'warn', 'info'] as const).map((k) => (

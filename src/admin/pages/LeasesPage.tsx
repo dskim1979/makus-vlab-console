@@ -1,3 +1,5 @@
+import { HowTo } from '../../components/HowTo';
+import { PageActions } from '../../components/PageHead';
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi } from '../../api/admin';
 import type { AdminLease } from '../../api/types';
@@ -58,7 +60,7 @@ export function LeasesPage() {
   return (
     <>
       <div className="toolbar">
-        <button type="button" className="btn primary" onClick={() => setLending(true)}><Icon name="fpga" size={16} />{t('ln.lend')}</button>
+        <PageActions><button type="button" className="btn primary" onClick={() => setLending(true)}><Icon name="fpga" size={16} />{t('ln.lend')}</button></PageActions>
         <label className="check-inline"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /><span>{t('ln.showReturned')}</span></label>
         <button type="button" className="btn" onClick={leases.reload}><Icon name="refresh" size={16} />{t('common.refresh')}</button>
         <button type="button" className="btn" onClick={() => setRules(true)}><Icon name="gear" size={16} />{L('유휴 카드 회수 설정', 'Idle card rules')}</button>
@@ -101,7 +103,7 @@ export function LeasesPage() {
                           </td>
                           <td className="strong">{l.username}</td>
                           <td className="nowrap">{l.desktop ?? `VMID ${l.vmid}`}{' '}
-                            {l.vm_running && <span className="status st-ready small"> <span className="dot" /></span>}</td>
+                            {l.vm_running && <span className="status st-ready small"><span className="dot" />{L('실행 중', 'Running')}</span>}</td>
                           <td className="nowrap">{l.state === 'active' ? (
                             <button type="button" className="link-btn" onClick={() => setTrend(l)} title={L('사용률 추이 보기', 'Show use over time')}>
                               {l.use ? <UseChip use={l.use} /> : <span className="muted small">{L('측정 전', 'no data')}</span>}
@@ -124,7 +126,7 @@ export function LeasesPage() {
                   </table>
                 </div>
               )}
-              <p className="muted small">{t('ln.note')}</p>
+              <HowTo><p>{t('ln.note')}</p></HowTo>
               {lending && <LendDialog active={active} onClose={() => setLending(false)}
                 onDone={(n) => { setLending(false); setNotice(n); leases.reload(); }} />}
               {rules && <ReclaimRulesDialog onClose={() => setRules(false)} />}

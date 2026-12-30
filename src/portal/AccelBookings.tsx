@@ -32,7 +32,7 @@ export function AccelBookingsTab() {
           {note && <div className="alert small info" role="status">{note}</div>}
           {err && <div className="alert small error" role="alert">{err}</div>}
           {!o.allowed ? <div className="empty"><p>{L('카드 · 보드 예약을 쓸 수 없습니다. 관리자에게 문의하세요.', 'You cannot book cards or boards here.')}</p></div>
-            : o.desktops.length === 0 ? <div className="empty"><p>{L('카드를 붙일 내 데스크톱(가상머신)이 없습니다. 받을 수 있는 데스크톱에서 먼저 받으세요.', 'You have no desktop (VM) to put a card on yet.')}</p></div>
+            : o.desktops.length === 0 ? <div className="empty"><p>{L('홈에서 데스크톱을 먼저 받으세요.', 'Get a desktop from Home first.')}</p></div>
               : <section className="panel"><BookForm o={o} taken={cal.state === 'ok' ? cal.data : []} onDone={(msg) => { setNote(msg); setErr(null); mine.reload(); cal.reload(); }} /></section>}
           <section className="panel">
             <h2 className="section-title">{L('내 카드 · 보드 예약', 'My card and board bookings')}</h2>
@@ -43,7 +43,7 @@ export function AccelBookingsTab() {
                   <tbody>{list.map((r) => (
                     <tr key={r.id} className={r.status === 'cancelled' || r.status === 'rejected' ? 'row-off' : ''}>
                       <td className="nowrap">{r.start_at.replace('T', ' ')} ~ {r.end_at.slice(11)}</td>
-                      <td><span className="chip chip-accent">{L(...(KIND[r.card_kind] ?? ['카드', 'Card']))}</span> {r.resource_name}</td>
+                      <td><span className="chip">{L(...(KIND[r.card_kind] ?? ['카드', 'Card']))}</span> {r.resource_name}</td>
                       <td>{r.desktop ?? '-'}</td>
                       <td className="small">{r.purpose || '-'}{r.reason && <div className="muted small">{L('사유', 'Reason')}: {r.reason}</div>}{r.error && <div className="muted small">{r.error}</div>}</td>
                       <td>{bookingStatus(r, L)}</td>
@@ -125,12 +125,16 @@ function BookForm({ o, taken, onDone }: { o: ABOptions; taken: AccelBooking[]; o
               {b.status === 'pending' && <span className="chip chip-warn chip-gap">{L('승인 대기', 'pending')}</span>}</li>))}</ul>)}
       </div>
       <p className="muted small">{kind === 'card'
-        ? L(`시작 5분 전에 카드를 붙입니다. 카드는 데스크톱을 다시 시작해야 보이니, 시작 시간에 작업을 저장하고 다시 시작하세요. 최대 ${o.settings.max_hours}시간, ${o.settings.max_days_ahead}일 앞까지.`,
-          `It goes on 5 minutes before; restart the desktop to see the card. Up to ${o.settings.max_hours} h, ${o.settings.max_days_ahead} days ahead.`)
+        ? L('예약 시작 시 작업을 저장하고 데스크톱을 다시 시작하세요.', 'Save your work and restart the desktop at the start of the booking.')
         : res && 'target' in res && res.target === 'network'
-          ? L('네트워크 보드(JTAG 서버 공유)는 VM을 바꾸지 않습니다. 시작하면 내 자원 › 내 보드에 접속 주소와 사용법이 나옵니다.', 'A network board leaves the VM alone; once it starts, My resources › My boards shows the address and how to connect.')
-          : L('보드는 데스크톱이 보드가 꽂힌 서버에서 돌고 있을 때 붙습니다.', 'A board goes on while the desktop runs on the board\'s server.')}
-        {o.settings.approval ? L(' 승인 뒤에 확정됩니다.', ' It needs approval.') : ''}</p>
+          ? L('예약 시작 후 내 자원 › 내 보드에서 접속 정보를 확인하세요.', 'Find connection details under My resources › My boards when the booking starts.')
+          : L('보드와 데스크톱이 같은 서버에 있어야 합니다.', 'The board and desktop must be on the same server.')}
+        {o.settings.approval ? L(' 승인이 필요합니다.', ' Approval required.') : ''}</p>
+      {kind === 'card' && <details className="howto">
+        <summary>{L('카드 예약 안내', 'Card booking details')}</summary>
+        <p>{L(`시작 5분 전에 카드를 연결합니다. 최대 ${o.settings.max_hours}시간, ${o.settings.max_days_ahead}일 앞까지 예약할 수 있습니다.`,
+          `The card is attached 5 minutes before start. Book up to ${o.settings.max_hours} hours, ${o.settings.max_days_ahead} days ahead.`)}</p>
+      </details>}
       {err && <div className="alert small error" role="alert">{err}</div>}
       <div><button type="submit" className="btn primary" disabled={busy || !res || !desk || to <= from}>{L('예약', 'Book')}</button></div>
     </form>

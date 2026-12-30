@@ -1,3 +1,5 @@
+import { PageActions } from '../../components/PageHead';
+import { ListTools } from '../../components/ListTools';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { adminApi } from '../../api/admin';
 import { ApiError } from '../../api/client';
@@ -87,10 +89,10 @@ function TaskState({ t }: { t: OpsTask }) {
         <span className="bar-track"><span className="bar-fill" style={{ width: `${Math.min(100, t.percent)}%` }} /></span>
         <span className="bar-n">{Math.round(t.percent)}%</span>
       </span>
-    ) : <span className="status st-in_use"><span className="vmm-spin" />{L('진행 중', 'Running')}</span>;
+    ) : <span className="st-badge st-info">{L('진행 중', 'Running')}</span>;
   }
   return t.ok
-    ? <span className="status st-ready"><span className="dot" />{t.status.startsWith('WARNINGS') ? L('완료 (경고)', 'Done (warnings)') : L('완료', 'Done')}</span>
+    ? <span className={`st-badge ${t.status.startsWith('WARNINGS') ? 'st-warn' : 'st-ok'}`}>{t.status.startsWith('WARNINGS') ? L('완료 (경고)', 'Done (warnings)') : L('완료', 'Done')}</span>
     : <span className="status st-error" title={t.status}><span className="dot" />{L('실패', 'Failed')}</span>;
 }
 
@@ -115,24 +117,22 @@ export function TasksPage() {
           && (filter === 'all' || (filter === 'running' ? t.running : !t.running && !t.ok)));
         const failed = d.tasks.filter((t) => !t.running && !t.ok).length;
         return (
-          <>
-            <p className="muted small page-intro">{d.scope === 'all'
-              ? L('복제 · 배포 · 마이그레이션 · 백업처럼 오래 걸리는 Proxmox 작업입니다.', 'Proxmox work that takes a while: clones, deploys, migrations, backups.')
-              : L('내 데스크톱의 작업과 내가 시작한 작업만 보입니다.', 'Only the tasks of your desktops and the ones you started.')}</p>
-            <div className="toolbar">
-              <div className="segmented" role="group" aria-label={L('보기', 'Show')}>
-                {([['all', L('전체', 'All')], ['running', L(`진행 중 ${d.running}`, `Running ${d.running}`)], ['failed', L(`실패 ${failed}`, `Failed ${failed}`)]] as [TaskFilter, string][]).map(([id, label]) => (
-                  <button key={id} type="button" className={filter === id ? 'on' : ''} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
-                ))}
-              </div>
+          <section className="list-card">
+            <div className="vt-row list-bar">
+              <select aria-label={L('작업 상태', 'Task state')} value={filter} onChange={(e) => setFilter(e.target.value as TaskFilter)}>
+                <option value="all">{L('상태 전체', 'All states')}</option>
+                <option value="running">{L(`진행 중 ${d.running}`, `Running ${d.running}`)}</option>
+                <option value="failed">{L(`실패 ${failed}`, `Failed ${failed}`)}</option>
+              </select>
               <label className="check small"><input type="checkbox" checked={longOnly} onChange={(e) => setLongOnly(e.target.checked)} />
                 <span>{L('긴 작업만 (시작 · 종료 · 콘솔 숨김)', 'Long work only (hide start, stop, console)')}</span></label>
-              <button type="button" className="btn" onClick={tasks.reload}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
+              {d.scope !== 'all' && <span className="muted small">{L('내 데스크톱과 내가 시작한 작업만 표시', 'Only my desktops and tasks I started')}</span>}
+              <ListTools count={shown.length} total={d.tasks.length} reload={tasks.reload} />
             </div>
             {shown.length === 0 ? <div className="empty"><p>{filter === 'running' ? L('진행 중인 작업이 없습니다.', 'Nothing is running.') : L('작업이 없습니다.', 'No tasks.')}</p></div> : (
               <div className="table-scroll"><table className="table compact-head">
                 <thead><tr><th>{L('작업', 'Task')}</th><th>{L('대상', 'Target')}</th><th>{L('노드', 'Node')}</th><th>{L('시작', 'Started')}</th>
-                  <th>{L('걸린 시간', 'Duration')}</th><th>{L('상태', 'State')}</th><th>{L('요청', 'By')}</th><th className="actions" /></tr></thead>
+                  <th className="num">{L('걸린 시간', 'Duration')}</th><th>{L('상태', 'State')}</th><th>{L('요청', 'By')}</th><th className="actions" /></tr></thead>
                 <tbody>{shown.map((t) => (
                   <tr key={`${t.cluster_id}/${t.upid}`}>
                     <td className="strong nowrap">{kind(t.type)}</td>
@@ -140,7 +140,7 @@ export function TasksPage() {
                       {clusters.size > 1 && <div className="muted small">{t.cluster}</div>}</td>
                     <td className="nowrap">{t.node}</td>
                     <td className="nowrap muted small">{at(t.starttime)}</td>
-                    <td className="nowrap">{t.starttime ? dur(Math.max(0, (t.endtime ?? now) - t.starttime)) : '-'}</td>
+                    <td className="nowrap num">{t.starttime ? dur(Math.max(0, (t.endtime ?? now) - t.starttime)) : '-'}</td>
                     <td><TaskState t={t} />{!t.running && !t.ok && <div className="muted small task-why">{t.status}</div>}</td>
                     <td className="muted small">{t.user || '-'}</td>
                     <td className="actions"><button type="button" className="btn-ghost small-btn" onClick={() => setLog(t)}>{L('로그', 'Log')}</button></td>
@@ -148,7 +148,7 @@ export function TasksPage() {
               </table></div>
             )}
             {log && <TaskLogDialog task={log} onClose={() => setLog(null)} />}
-          </>
+          </section>
         );
       }}
     </LoadState>
@@ -505,10 +505,10 @@ function HaBody({ cluster, ha, reload }: { cluster: Cluster; ha: ClusterHa; relo
         { label: L('등록된 VM', 'VMs under HA'), value: String(ha.resources.length) },
         { label: L('그룹', 'Groups'), value: String(ha.groups.length) },
       ]} />
-      <div className="toolbar">
+      <PageActions>
         <button type="button" className="btn primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} />{L('VM을 HA에 등록', 'Add a VM to HA')}</button>
         <button type="button" className="btn" onClick={() => setGrouping(true)}>{L('HA 그룹 만들기', 'New HA group')}</button>
-      </div>
+      </PageActions>
       <NoticeBar notice={notice} />
       {ha.resources.length === 0 ? <div className="empty"><p>{L('HA에 등록된 VM이 없습니다.', 'No VM is under HA.')}</p></div> : (
         <div className="table-scroll"><table className="table compact-head">

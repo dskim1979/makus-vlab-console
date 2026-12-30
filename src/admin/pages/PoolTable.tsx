@@ -1,3 +1,4 @@
+import { ListTools } from '../../components/ListTools';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/admin';
@@ -12,7 +13,7 @@ import { useI18n } from '../../i18n';
 import type { MessageKey } from '../../i18n/messages';
 import { PoolEditDialog } from './PoolEdit';
 import { CreatePoolDialog, POOL_TYPES } from './PoolsPage';
-import { Caret, Drop, Pager } from './TableKit';
+import { Drop, Pager } from './TableKit';
 
 // 데스크톱 풀 > 풀: every pool as one table - how users get in (route, protocols), how many desktops it has,
 // who it is granted to - with its desktops unfolding inline; the name opens the pool page.
@@ -110,7 +111,7 @@ export function PoolTablePage() {
   };
 
   return (
-    <>
+    <section className="list-card">
       <PageActions>
         <button type="button" className="btn" onClick={() => setCreating(true)}>{L('빈 풀 만들기', 'Empty pool')}</button>
         <Link className="btn primary" to="/admin/pools/deploy"><Icon name="plus" size={16} />{L('데스크톱 배포', 'Deploy desktops')}</Link>
@@ -128,7 +129,6 @@ export function PoolTablePage() {
             <option value="on">{L('사용', 'Enabled')}</option>
             <option value="off">{L('중지', 'Disabled')}</option>
           </select>
-          <button type="button" className="btn vt-icon-btn" onClick={inv.reload} title={L('새로 고침', 'Refresh')} aria-label={L('새로 고침', 'Refresh')}><Icon name="refresh" size={16} /></button>
           <HowTo>
             <ul>
               <li>{L('▸를 누르면 풀의 데스크톱이 펼쳐집니다. 이름을 누르면 풀 페이지로 갑니다.', '▸ unfolds the desktops; the name opens the pool page.')}</li>
@@ -138,6 +138,7 @@ export function PoolTablePage() {
               <li>{L('데스크톱이 남은 풀은 지울 수 없습니다.', 'A pool with desktops cannot be deleted.')}</li>
             </ul>
           </HowTo>
+          <ListTools count={rows.length} total={all.length} reload={inv.reload} />
         </div>
         {chosen.length > 0 && (
           <div className="vt-row vt-selbar" role="region" aria-label={L('선택한 풀', 'Selected pools')}>
@@ -162,7 +163,7 @@ export function PoolTablePage() {
                       onChange={() => setPicked((s) => { const n = new Set(s); shown.forEach((p) => (pageAll ? n.delete(p.id) : n.add(p.id))); return n; })} /></th>
                     <th className="pt-exp" aria-label={L('펼치기', 'Expand')} />
                     <th>{L('풀', 'Pool')}</th><th>{L('종류', 'Type')}</th><th>{L('접속 경로', 'Route')}</th><th>{L('접속 방식', 'Protocols')}</th>
-                    <th>{L('데스크톱', 'Desktops')}</th><th>{L('대상', 'Granted to')}</th><th className="vt-center">{L('상태', 'Status')}</th>
+                    <th className="num">{L('데스크톱', 'Desktops')}</th><th>{L('대상', 'Granted to')}</th><th className="vt-center">{L('상태', 'Status')}</th>
                     <th>{L('설명', 'Description')}</th><th className="vt-actions-h">{L('작업', 'Actions')}</th>
                   </tr>
                 </thead>
@@ -183,7 +184,7 @@ export function PoolTablePage() {
                           <td className="nowrap"><span className={`pt-type pt-${p.type}`}>{t(`pooltype.${p.type}` as MessageKey)}</span></td>
                           <td className="nowrap small">{routeLabel(pol)}</td>
                           <td className="nowrap">{pol?.protocols?.length ? pol.protocols.map((x) => <span key={x} className="pt-proto">{protoLabel(x)}</span>) : <span className="muted">-</span>}</td>
-                          <td className="nowrap pt-counts">
+                          <td className="nowrap pt-counts num">
                             <span title={L('전체', 'Total')}><b>{p.desktops}</b></span>
                             <span className="muted small"> / {L('배정', 'assigned')} {p.assigned} / {L('실행', 'running')} {running}</span>
                           </td>
@@ -194,7 +195,7 @@ export function PoolTablePage() {
                           <td className="pt-desc small" title={p.description}>{p.description || <span className="muted">-</span>}</td>
                           <td className="vt-actions">
                             <button type="button" className="vt-link" onClick={() => setEditing(p)}>{L('편집', 'Edit')}</button>
-                            <Drop className="vt-more" label={<>{L('더보기', 'More')}<Caret /></>}>
+                            <Drop className="vt-more" ariaLabel={L(`${p.name} 더보기`, `More for ${p.name}`)} label="•••">
                               {(close) => (
                                 <>
                                   <Link role="menuitem" to={`/admin/pools/list/${p.id}`} onClick={close}>{L('풀 페이지 열기', 'Open the pool')}</Link>
@@ -220,7 +221,7 @@ export function PoolTablePage() {
                                         <td>{x.node}</td>
                                         <td>{x.assigned_user ?? <span className="muted">-</span>}</td>
                                         <td className="vt-actions">{x.state !== 'missing'
-                                          ? <Link className="vt-link" to={`/admin/pools/vms/list?vm=${encodeURIComponent(x.id)}`}>{L('관리', 'Manage')}</Link>
+                                          ? <Link className="vt-link" to={`/admin/machines/list/list?vm=${encodeURIComponent(x.id)}`}>{L('관리', 'Manage')}</Link>
                                           : <Link className="vt-link" to={`/admin/pools/list/${p.id}`}>{L('정리하러 가기', 'Clean up')}</Link>}</td>
                                       </tr>
                                     ))}
@@ -237,7 +238,6 @@ export function PoolTablePage() {
               </table>
             </div>
             <div className="vt-pager">
-              <span className="muted small">{L(`총 ${rows.length}개`, `${rows.length} total`)}{rows.length !== all.length ? L(` (전체 ${all.length}개)`, ` (of ${all.length})`) : ''}</span>
               <span className="vt-size" />
               <Pager page={cur} pages={pages} onPage={setPage} />
             </div>
@@ -248,7 +248,7 @@ export function PoolTablePage() {
       {creating && <CreatePoolDialog clusters={inv.state === 'ok' ? inv.data.clusters : []} onClose={() => setCreating(false)}
         onCreated={() => { setCreating(false); inv.reload(); setNotice({ kind: 'info', text: L('풀을 만들었습니다.', 'Pool created.') }); }} />}
       {editing && <PoolEditDialog pool={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); inv.reload(); }} />}
-    </>
+    </section>
   );
 }
 

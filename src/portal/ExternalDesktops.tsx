@@ -49,7 +49,7 @@ export function ExternalDesktops() {
             <span className="ext-icon"><Icon name="vm" size={20} /></span>
             <div className="ext-body"><h3>{e.name}</h3><span className="muted small">{e.notes || `${e.address}:${e.port}`}</span></div>
             <div className="ext-actions">
-            <button type="button" className="btn connect" onClick={() => rdp(e.id)}><Icon name="download" size={16} />{L('RDP 파일 받기', 'Get RDP file')}</button>
+            <button type="button" className="btn primary" onClick={() => rdp(e.id)}><Icon name="download" size={16} />{L('RDP 파일 받기', 'Get RDP file')}</button>
             {wg.state === 'ok' && wg.data.enabled && (
               <button type="button" className="btn-ghost" onClick={() => web(e.id)} title={L('브라우저에서 엽니다', 'Opens in the browser')}><Icon name="globe" size={16} />{L('브라우저', 'Browser')}</button>
             )}

@@ -1,3 +1,5 @@
+import { ListTools } from '../../components/ListTools';
+import { PageActions } from '../../components/PageHead';
 import { useEffect, useState } from 'react';
 import { adminApi } from '../../api/admin';
 import { maintApi } from '../../api/maintenance';
@@ -42,7 +44,7 @@ function scheduleText(L: (k: string, e: string) => string, days: string[], j: Ma
 export function StateChip({ state }: { state: ItemState | 'running' | 'done' }) {
   const { L } = useL();
   const m: Record<string, [string, string, string]> = {
-    queued: ['', '대기', 'Waiting'], running: ['chip-info', '실행 중', 'Running'], done: ['chip-ok', '완료', 'Done'],
+    queued: ['chip-neutral', '대기', 'Waiting'], running: ['chip-info', '실행 중', 'Running'], done: ['chip-ok', '완료', 'Done'],
     failed: ['chip-danger', '실패', 'Failed'], skipped: ['chip-warn', '건너뜀', 'Skipped'],
   };
   const [cls, ko, en] = m[state] ?? ['', state, state];
@@ -97,20 +99,9 @@ export function MaintenancePage() {
         const shown = open ?? active[0]?.id ?? null;
         return (
           <>
-            <p className="muted small page-intro">{L('Windows 업데이트 · 바이러스 검사를 정한 시간에 몇 대씩 나눠 돌립니다.', 'Windows Update and virus scans at set times, a few VMs at a time.')}</p>
-            <HowTo>
-              <ul style={{ margin: '4px 0', paddingLeft: 20 }}>
-                <li>{L('동시 실행 수: 이 작업이 한 번에 돌리는 VM 수(전체)와, 한 노드에서 같이 도는 VM 수(모든 작업 합계)입니다. 디스크 · SAN이 몰리지 않게 작게 두세요.', 'At once: VMs this job runs together (total) and VMs on one node across all jobs. Keep them small so disks and the SAN are not swamped.')}</li>
-                <li>{L('VM은 목록 순서대로 차례가 옵니다. 시간이 끝나면 남은 VM은 건너뛰고, 도는 검사는 멈춥니다. 설치 중인 업데이트는 끝까지 둡니다.', 'VMs go in list order. At the end time the rest are skipped and running scans stop; an update install is left to finish.')}</li>
-                <li>{L('사용 중 = 화면 앞에 있거나 RDP가 연결된 Windows 세션. 연결만 끊긴 세션은 사용 중이 아니지만, 재시작은 그 세션이 로그아웃할 때까지 기다립니다. 미루기는 시간 안에서 다시 시도합니다.', 'In use = an active Windows session (at the screen or a live RDP connection). A disconnected session is not, but a restart waits for it to sign out. Put off retries within the window.')}</li>
-                <li>{L('업데이트는 Windows Update API(COM)로 설치합니다(PSWindowsUpdate 불필요). 검사는 Microsoft Defender(Start-MpScan)입니다.', 'Updates go through the Windows Update API (COM, no PSWindowsUpdate); scans through Microsoft Defender (Start-MpScan).')}</li>
-                <li>{L('게스트 에이전트(qemu-guest-agent)가 도는 Windows VM만 대상입니다. 시각은 서버 시각 기준입니다', 'Only Windows VMs with the guest agent running. Times are the server\'s')} ({when(d.server_time)}{d.server_zone ? `, ${d.server_zone}` : ''}).</li>
-              </ul>
-            </HowTo>
-            <div className="toolbar">
+            <PageActions>
               <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('예약 만들기', 'New job')}</button>
-              <button type="button" className="btn" onClick={ov.reload}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
-            </div>
+            </PageActions>
             <SettingsStatus items={[
               { label: L('예약', 'Jobs'), value: String(d.jobs.length) },
               { label: L('실행 중', 'Running'), value: String(active.length), tone: active.length ? 'ok' : undefined },
@@ -121,18 +112,30 @@ export function MaintenancePage() {
             {notice && <div className={`alert small ${notice.kind === 'error' ? 'error' : 'info'}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.text}</div>}
 
             <section className="panel">
-              <h2 className="section-title">{L('예약', 'Jobs')}</h2>
+              <div className="panel-head vt-row">
+                <h2 className="section-title">{L('예약', 'Jobs')}</h2>
+                <HowTo>
+                  <ul style={{ margin: '4px 0', paddingLeft: 20 }}>
+                    <li>{L('동시 실행 수: 이 작업이 한 번에 돌리는 VM 수(전체)와, 한 노드에서 같이 도는 VM 수(모든 작업 합계)입니다. 디스크 · SAN이 몰리지 않게 작게 두세요.', 'At once: VMs this job runs together (total) and VMs on one node across all jobs. Keep them small so disks and the SAN are not swamped.')}</li>
+                    <li>{L('VM은 목록 순서대로 차례가 옵니다. 시간이 끝나면 남은 VM은 건너뛰고, 도는 검사는 멈춥니다. 설치 중인 업데이트는 끝까지 둡니다.', 'VMs go in list order. At the end time the rest are skipped and running scans stop; an update install is left to finish.')}</li>
+                    <li>{L('사용 중 = 화면 앞에 있거나 RDP가 연결된 Windows 세션. 연결만 끊긴 세션은 사용 중이 아니지만, 재시작은 그 세션이 로그아웃할 때까지 기다립니다. 미루기는 시간 안에서 다시 시도합니다.', 'In use = an active Windows session (at the screen or a live RDP connection). A disconnected session is not, but a restart waits for it to sign out. Put off retries within the window.')}</li>
+                    <li>{L('업데이트는 Windows Update API(COM)로 설치합니다(PSWindowsUpdate 불필요). 검사는 Microsoft Defender(Start-MpScan)입니다.', 'Updates go through the Windows Update API (COM, no PSWindowsUpdate); scans through Microsoft Defender (Start-MpScan).')}</li>
+                    <li>{L('게스트 에이전트(qemu-guest-agent)가 도는 Windows VM만 대상입니다. 시각은 서버 시각 기준입니다', 'Only Windows VMs with the guest agent running. Times are the server\'s')} ({when(d.server_time)}{d.server_zone ? `, ${d.server_zone}` : ''}).</li>
+                  </ul>
+                </HowTo>
+                <ListTools reload={ov.reload} />
+              </div>
               {d.jobs.length === 0 ? <div className="empty"><p>{L('예약된 작업이 없습니다.', 'No jobs yet.')}</p></div> : (
                 <div className="table-scroll"><table className="table compact-head">
                   <thead><tr><th>{L('이름', 'Name')}</th><th>{L('작업', 'Task')}</th><th>{L('대상', 'Targets')}</th><th>{L('일정', 'Schedule')}</th>
-                    <th>{L('동시', 'At once')}</th><th>{L('다음 실행', 'Next')}</th><th /></tr></thead>
+                    <th className="num">{L('동시', 'At once')}</th><th>{L('다음 실행', 'Next')}</th><th /></tr></thead>
                   <tbody>{d.jobs.map((j) => (
                     <tr key={j.id}>
                       <td className="strong">{j.name}{!j.enabled && <span className="chip chip-gap">{L('꺼짐', 'off')}</span>}</td>
                       <td>{kindText(L, j)}</td>
                       <td className="small">{j.target_type === 'pools' ? L(`풀 ${j.targets.length}개`, `${j.targets.length} pool(s)`) : L(`VM ${j.targets.length}대`, `${j.targets.length} VM(s)`)}</td>
                       <td className="small">{scheduleText(L, days, j)}</td>
-                      <td className="small">{L(`${j.max_total}대 · 노드당 ${j.max_per_node}`, `${j.max_total} · ${j.max_per_node}/node`)}</td>
+                      <td className="num">{L(`${j.max_total}대 · 노드당 ${j.max_per_node}`, `${j.max_total} · ${j.max_per_node}/node`)}</td>
                       <td className="small">{j.next_at ? when(j.next_at) : '-'}</td>
                       <td className="nowrap">
                         <button type="button" className="btn small-btn" disabled={active.some((r) => r.job_id === j.id)}

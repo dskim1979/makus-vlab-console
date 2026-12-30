@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { useState } from 'react';
 import { nextApi } from '../../api/next';
 import type { FarmPool } from '../../api/next';
@@ -49,10 +50,10 @@ export function GpuQueuePage() {
         <li>{L('그다음은 오래 기다린 순입니다.', 'Then the longest wait goes first.')}</li>
         <li>{L('오래 기다린 큰 작업은 필요한 GPU가 빌 때까지 뒤 작업을 막습니다.', 'A big job that waited long keeps later jobs off the GPUs it needs.')}</li>
       </ul></HowTo>
-      <div className="toolbar">
+      <PageActions>
         <button type="button" className="btn" onClick={() => { q.reload(); farm.reload(); }}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
         <button type="button" className="btn" onClick={() => setSettings(true)}><Icon name="gear" size={16} />{L('큐 설정 · 알림', 'Queue settings and notices')}</button>
-      </div>
+      </PageActions>
       <NoticeBar notice={notice} />
       <LoadState value={q} retry={q.reload}>
         {(d) => (
@@ -246,10 +247,10 @@ export function GpuQuotasPage() {
         <li>{L('부서 할당량은 하위 부서까지 걸립니다.', 'A department\'s quota covers the departments below it.')}</li>
         <li>{L('GPU-시간은 GPU 작업과 카드 대여를 합한 값입니다.', 'GPU-hours are GPU jobs plus card loans.')}</li>
       </ul></HowTo>
-      <div className="toolbar">
+      <PageActions>
         <button type="button" className="btn" onClick={list.reload}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
         <button type="button" className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />{L('할당량 추가', 'Add a quota')}</button>
-      </div>
+      </PageActions>
       <NoticeBar notice={notice} />
       <LoadState value={list} retry={list.reload}>
         {(d) => (
@@ -451,7 +452,7 @@ export function IdeSessionsPage() {
                 <tr key={s.id}>
                   <td className="strong">{s.username}</td><td>{IDE_NAME[s.kind]}</td><td>{s.desktop ?? s.desktop_id}</td>
                   <td><code className="code">{s.workdir || '~'}</code></td>
-                  <td><span className={s.state === 'running' ? 'chip chip-on' : s.state === 'failed' ? 'chip chip-warn' : 'chip'}>{S[s.state]}</span>{s.error && <div className="muted small">{s.error}</div>}</td>
+                  <td><span className={s.state === 'running' ? 'chip chip-on' : s.state === 'failed' ? 'chip chip-danger' : 'chip chip-neutral'}>{S[s.state]}</span>{s.error && <div className="muted small">{s.error}</div>}</td>
                   <td className="muted small">{when(s.started_at)}</td><td className="muted small">{when(s.last_seen)}</td>
                   <td className="actions">{(s.state === 'running' || s.state === 'starting') && <button type="button" className="btn-ghost small-btn danger" onClick={() => stop(s)}>{L('끄기', 'Stop')}</button>}</td>
                 </tr>))}</tbody>

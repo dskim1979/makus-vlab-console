@@ -36,8 +36,8 @@ export function Pager({ page, pages, onPage }: { page: number; pages: number; on
 }
 
 // A small menu that floats over the page (fixed), so the table's scroll box does not clip it.
-export function Drop({ label, children, className, disabled, align = 'right' }: {
-  label: ReactNode; children: (close: () => void) => ReactNode; className: string; disabled?: boolean; align?: 'left' | 'right';
+export function Drop({ label, ariaLabel, children, className, disabled, align = 'right' }: {
+  label: ReactNode; ariaLabel?: string; children: (close: () => void) => ReactNode; className: string; disabled?: boolean; align?: 'left' | 'right';
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -51,7 +51,7 @@ export function Drop({ label, children, className, disabled, align = 'right' }: 
     const h = menu.current.offsetHeight; const w = menu.current.offsetWidth;
     const up = r.bottom + h + 8 > window.innerHeight && r.top - h - 8 > 0;
     const left = align === 'left' ? r.left : r.right - w;
-    setPos({ top: up ? r.top - h - 4 : r.bottom + 4, left: Math.max(8, Math.min(left, window.innerWidth - w - 8)) });
+    setPos({ top: up ? r.top - h - 4 : Math.min(r.bottom + 4, window.innerHeight - h - 8), left: Math.max(8, Math.min(left, window.innerWidth - w - 8)) });
   }, [open, align]);
 
   useEffect(() => {
@@ -74,7 +74,7 @@ export function Drop({ label, children, className, disabled, align = 'right' }: 
 
   return (
     <>
-      <button ref={btn} type="button" className={className} disabled={disabled} aria-haspopup="menu" aria-expanded={open}
+      <button ref={btn} type="button" className={className} disabled={disabled} aria-label={ariaLabel} aria-haspopup="menu" aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}>{label}</button>
       {open && createPortal(
         <div ref={menu} role="menu" className="menu vt-pop"

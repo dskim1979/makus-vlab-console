@@ -9,9 +9,9 @@ import { Icon } from './Icon';
 const KEY = 'vlab.sidebar.narrow';
 function loadNarrow() { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } }
 
-// Admin console navigation (light, under the dark top bar): dashboard, then the modules under
-// group headings (Horizon / Citrix style); the open module unfolds its pages. It folds to an
-// icon rail (remembered in this browser).
+// Admin console navigation (white, under the navy top bar), Horizon style: 모니터 (대시보드
+// first), 인벤토리, 연구 자원, 구성. One entry per thing managed; a module with several pages
+// (가속기) unfolds them. It folds to an icon rail (remembered in this browser).
 export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
   const { t, pick } = useI18n();
   const { pathname } = useLocation();
@@ -29,15 +29,17 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
   return (
     <aside className={`sidebar${open ? ' open' : ''}${narrow ? ' narrow' : ''}`} aria-label={t('nav.menu')}>
       <nav className="sidebar-nav" onClick={onNavigate}>
-        <NavLink to="/admin" end className="nav-item" title={t('nav.dashboard')}>
-          <Icon name="home" size={18} /><span className="nav-text">{t('nav.dashboard')}</span>
-        </NavLink>
         {NAV_GROUPS.map((g) => {
           const list = mods.filter((m) => m.group === g.id);
-          if (list.length === 0) return null;
+          if (list.length === 0 && g.id !== 'monitor') return null;
           return (
             <div key={g.id} className={`sidebar-block sb-${g.id}`}>
               {pick(g.label) && <div className="sidebar-section">{pick(g.label)}</div>}
+              {g.id === 'monitor' && (
+                <NavLink to="/admin" end className="nav-item" title={t('nav.dashboard')}>
+                  <Icon name="home" size={18} /><span className="nav-text">{t('nav.dashboard')}</span>
+                </NavLink>
+              )}
               {list.map((m) => (
                 <div key={m.id} className="sidebar-group">
                   <NavLink to={`/admin/${m.id}/${m.visiblePages[0].id}`} title={pick(m.label)}

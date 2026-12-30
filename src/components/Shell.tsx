@@ -6,7 +6,7 @@ import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 
 // Two frames, as commercial VDI products have them (docs/vlab-design.md 4-4):
-// - the user's workspace (portal): top bar with tabs over a scene, no sidebar;
+// - the user's workspace (portal): top bar with tabs on a solid surface, no sidebar;
 // - the admin console (/admin): dark top bar, light navigation on the left.
 export function Shell({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);

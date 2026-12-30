@@ -19,7 +19,7 @@ function initials(name: string) {
   return s.toUpperCase();
 }
 
-// Dark top bar across the whole app: brand, where you are (workspace tabs or "admin
+// Top bar across the whole app: brand, where you are (workspace tabs or "admin
 // console"), language, about and the user menu.
 export function TopBar({ mode, onMenu }: { mode: 'workspace' | 'console'; onMenu: () => void }) {
   const { t, lang, setLang, pick } = useI18n();
@@ -157,8 +157,8 @@ export function TopBar({ mode, onMenu }: { mode: 'workspace' | 'console'; onMenu
                   </button>
                 ))}
               </div>
-              <div className="menu-label">{pick({ ko: '배경', en: 'Background' })}</div>
-              <div className="bg-row" role="group" aria-label={pick({ ko: '배경', en: 'Background' })}>
+              <div className="menu-label">{pick({ ko: '로그인 배경', en: 'Sign-in background' })}</div>
+              <div className="bg-row" role="group" aria-label={pick({ ko: '로그인 배경', en: 'Sign-in background' })}>
                 {BACKGROUNDS.map((b) => (
                   <button key={b.key} type="button" className={backdrop.key === b.key ? 'on' : ''} aria-pressed={backdrop.key === b.key}
                     title={pick({ ko: b.ko, en: b.en })} onClick={() => backdrop.pick(b.key)}>

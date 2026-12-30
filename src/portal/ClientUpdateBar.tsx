@@ -41,10 +41,8 @@ export function ClientUpdateBar({ c }: { c: MyClient | null }) {
       <div className="client-update">
         <Icon name="download" size={18} />
         <span className="grow">
-          <strong>{L(`전용 클라이언트 ${c.latest_version}이(가) 나왔습니다.`, `MOAVI Desk ${c.latest_version} is out.`)}</strong>{' '}
-          <span>{c.required
-            ? L(`지금 ${c.version} — 업데이트해야 로그인됩니다.`, `You have ${c.version}; update it to sign in.`)
-            : L(`지금 ${c.version}`, `You have ${c.version}`)}</span>
+          <strong>{L('클라이언트 업데이트', 'Client update')}</strong> {c.version} → {c.latest_version}
+          {c.required && L(' · 로그인 전 필수', ' · Required to sign in')}
         </span>
         {c.notes && <button type="button" className="btn-ghost small-btn" aria-expanded={notes} onClick={() => setNotes((n) => !n)}>{L('바뀐 내용', "What's new")}</button>}
         {d && <a className="btn primary small-btn" href={d.url} target="_blank" rel="noopener noreferrer">

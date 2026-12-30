@@ -1,3 +1,4 @@
+import { HowTo } from '../../components/HowTo';
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi } from '../../api/admin';
 import type { AccelDevice, AccelInventory, AccelUser, AccelKind } from '../../api/types';
@@ -51,11 +52,11 @@ export function AccelInventoryPage() {
             return (
               <>
                 <div className="stats">
-                  <Stat icon="gpu" tone="green" label={t('ac.gpus')} value={r.summary.gpus} />
-                  <Stat icon="layers" tone="violet" label={t('ac.vgpuCapable')} value={r.summary.vgpu_capable} />
-                  <Stat icon="fpga" tone="pink" label={t('ac.fpgas')} value={r.summary.fpgas} />
-                  <Stat icon="npu" tone="teal" label={t('ac.npus')} value={r.summary.npus ?? 0} />
-                  <Stat icon="spark" tone="blue" label={t('ac.inUse')} value={r.summary.in_use} />
+                  <Stat label={t('ac.gpus')} value={r.summary.gpus} />
+                  <Stat label={t('ac.vgpuCapable')} value={r.summary.vgpu_capable} />
+                  <Stat label={t('ac.fpgas')} value={r.summary.fpgas} />
+                  <Stat label={t('ac.npus')} value={r.summary.npus ?? 0} />
+                  <Stat label={t('ac.inUse')} value={r.summary.in_use} />
                 </div>
                 {r.unreadable_nodes.length > 0 && <div className="alert small">{t('ac.unreadable').replace('{n}', r.unreadable_nodes.join(', '))}</div>}
                 <div className="segmented" role="group">
@@ -68,7 +69,7 @@ export function AccelInventoryPage() {
                 {list.length === 0 ? <div className="empty"><p>{t('ac.empty')}</p></div> : (
                   <div className="hw-grid">{list.map((d) => <DeviceCard key={`${d.node}/${d.pciid}`} d={d} />)}</div>
                 )}
-                <p className="muted small">{t('ac.note')}</p>
+                <HowTo><p>{t('ac.note')}</p></HowTo>
                 {current && (kind === '' || kind === 'gpu') && r.devices.some((d) => d.vendor_id === '10de') && <MigPanel clusterId={current.id} />}
               </>
             );
@@ -79,10 +80,9 @@ export function AccelInventoryPage() {
   );
 }
 
-function Stat({ icon, tone, label, value }: { icon: 'gpu' | 'layers' | 'fpga' | 'npu' | 'spark'; tone: string; label: string; value: number }) {
+function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="stat static">
-      <span className={`stat-icon tone-${tone}`}><Icon name={icon} size={18} /></span>
       <span className="stat-label">{label}</span>
       <span className="stat-value">{value}</span>
     </div>
@@ -168,8 +168,10 @@ export function VgpuProfilesPage() {
                   </div>
                 )}
               </LoadState>
-              <p className="muted small">{t('ac.profileNote')}</p>
-              <p className="muted small">{t('ac.licenseNote')}</p>
+              <HowTo>
+                <p>{t('ac.profileNote')}</p>
+                <p>{t('ac.licenseNote')}</p>
+              </HowTo>
             </>
           )}
         </LoadState>

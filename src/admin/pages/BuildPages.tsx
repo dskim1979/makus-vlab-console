@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { OsLogo } from '../../components/OsLogo';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -166,14 +167,14 @@ function IsoLibrary({ cluster }: { cluster: Cluster }) {
               {isoStores.length === 0 && <option value="">{L('ISO를 둘 스토리지 없음', 'No ISO storage')}</option>}
               {isoStores.map((x) => <option key={x.storage} value={x.storage}>{x.storage} ({x.type}{x.shared ? L(', 공유', ', shared') : ''}) · {bytes(Math.max(0, x.total - x.used))} {L('남음', 'free')}</option>)}
             </select>
-            <button type="button" className="btn primary" disabled={!s} onClick={() => fileInput.current?.click()}><Icon name="plus" size={16} />{L('파일 올리기', 'Upload file')}</button>
+            <PageActions><button type="button" className="btn primary" disabled={!s} onClick={() => fileInput.current?.click()}><Icon name="plus" size={16} />{L('파일 올리기', 'Upload file')}</button></PageActions>
             <input ref={fileInput} type="file" accept=".iso" hidden onChange={(e) => {
               const f = e.target.files?.[0]; e.target.value = '';
               if (f) void startUpload(f);
             }} />
             <button type="button" className="btn" disabled={!s} onClick={() => setFetching(true)}><Icon name="download" size={16} />{L('URL로 받기', 'Download from URL')}</button>
             <button type="button" className="btn" onClick={() => { storage.reload(); isos.reload(); }}><Icon name="refresh" size={16} />{L('새로 고침', 'Refresh')}</button>
-            <Link className="btn-ghost" to={`/admin/images/build/create?c=${encodeURIComponent(cluster.id)}`}>{L('VM 만들기 →', 'Make a VM →')}</Link>
+            <Link className="btn-ghost" to={`/admin/images/templates/create?c=${encodeURIComponent(cluster.id)}`}>{L('VM 만들기 →', 'Make a VM →')}</Link>
           </div>
           <NoticeBar notice={notice} />
           {transfers.length > 0 && (
@@ -467,7 +468,7 @@ function VmWizard({ cluster }: { cluster: Cluster }) {
                     'Without the driver ISO the VM uses a slower SATA disk and an e1000e card.')}</p>
                 )}
                 {isoList.length === 0 && isos.state === 'ok' && (
-                  <div className="alert small">{L(`노드 ${node}에서 쓸 수 있는 ISO가 없습니다.`, `Node ${node} sees no ISOs.`)} <Link to={`/admin/images/build/isos?c=${encodeURIComponent(cid)}`}>{L('ISO 올리기 →', 'Upload one →')}</Link></div>
+                  <div className="alert small">{L(`노드 ${node}에서 쓸 수 있는 ISO가 없습니다.`, `Node ${node} sees no ISOs.`)} <Link to={`/admin/images/templates/isos?c=${encodeURIComponent(cid)}`}>{L('ISO 올리기 →', 'Upload one →')}</Link></div>
                 )}
               </div>
             )}

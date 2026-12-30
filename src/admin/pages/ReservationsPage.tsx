@@ -1,3 +1,4 @@
+import { PageActions } from '../../components/PageHead';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/admin';
@@ -35,8 +36,7 @@ export function ReservationsPage() {
             </button>
           ))}
         </div>
-        <span className="spacer" />
-        <button type="button" className="btn primary" disabled={options.state !== 'ok'} onClick={() => setCreating(true)}><Icon name="plus" size={16} />{L('새 예약', 'New booking')}</button>
+        <PageActions><button type="button" className="btn primary" disabled={options.state !== 'ok'} onClick={() => setCreating(true)}><Icon name="plus" size={16} />{L('새 예약', 'New booking')}</button></PageActions>
       </div>
       {summary.state === 'ok' && (
         <SettingsStatus items={[

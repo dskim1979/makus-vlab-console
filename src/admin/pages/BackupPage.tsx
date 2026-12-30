@@ -1,3 +1,5 @@
+import { HowTo } from '../../components/HowTo';
+import { PageActions } from '../../components/PageHead';
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi } from '../../api/admin';
 import type { AdminDesktop, BackupStorage, Pool } from '../../api/types';
@@ -119,10 +121,10 @@ function Jobs({ jobs, storages, pools, desktops, clusterId }: {
     <section className="panel bk-section">
       <div className="panel-head">
         <h2 className="section-title">{t('bk.jobs')}</h2>
-        <div className="panel-actions">
+        <PageActions>
           <button type="button" className="btn primary" disabled={!pools.length || !storages.length} onClick={() => setAdding(true)}>
             <Icon name="plus" size={16} />{t('bk.newJob')}</button>
-        </div>
+        </PageActions>
       </div>
       {notice && <div className={`alert small ${notice.kind === 'error' ? 'error' : 'info'}`}>{notice.text}</div>}
       <LoadState value={jobs} retry={jobs.reload}>
@@ -294,7 +296,7 @@ function DesktopBackups({ storages, desktops }: { storages: BackupStorage[]; des
           </LoadState>
         </>
       )}
-      <p className="muted small">{t('bk.note')}</p>
+      <HowTo><p>{t('bk.note')}</p></HowTo>
     </section>
   );
 }
